@@ -34,3 +34,7 @@ build/
 
 # simulator env
 simulator/venv/
+
+# Mosquitto runtime files
+mosquitto/data/
+mosquitto/log/

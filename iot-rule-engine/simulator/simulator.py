@@ -9,10 +9,12 @@ PORT = 1883
 TOPIC_TEMPERATURE = "sensors/temperature"
 TOPIC_HUMIDITY = "sensors/humidity"
 TOPIC_MOTION = "sensors/motion"
+TOPIC_LIGHT ="sensors/light"
 
 state = {
     "temperature": 20.0,
     "humidity": 50.0,
+    "light": 1500.0
 }
 
 def generate_temperature():
@@ -25,6 +27,12 @@ def generate_humidity():
     state["humidity"] = max(30.0, min(80.0, state["humidity"]))
     state["humidity"] = round(state["humidity"], 2)
     return state["humidity"]
+
+def generate_light():
+    state["light"] += random.uniform(-50.0, 50.0)
+    state["light"] = max(0.0, min(10000.0, state["light"]))
+    state["light"] = round(state["light"], 1)
+    return state["light"]
 
 def generate_motion():
     return random.random() < 0.2
@@ -48,6 +56,7 @@ def main():
         temp = generate_temperature()
         humidity = generate_humidity()
         motion = generate_motion()
+        light = generate_light()
 
         client.publish(TOPIC_TEMPERATURE, build_message("temp-salon-01", "TEMPERATURE", temp))
         print(f"[TEMPERATURE] temp-salon-01: {temp}°C")
@@ -58,8 +67,11 @@ def main():
         client.publish(TOPIC_MOTION, build_message("motion-przedpokój-01", "MOTION", motion))
         print(f"[MOTION]      motion-przedpokój-01: {motion}")
 
+        client.publish(TOPIC_LIGHT, build_message("light-salon-01", "LIGHT", light))
+        print(f"[LIGHT]      light-salon-01: {light}")
+
         print("---")
-        time.sleep(2)
+        time.sleep(1)
 
 if __name__ == "__main__":
     main()

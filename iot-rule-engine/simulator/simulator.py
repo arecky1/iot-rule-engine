@@ -35,7 +35,7 @@ def generate_light():
     return state["light"]
 
 def generate_motion():
-    return random.random() < 0.2
+    return 1.0 if random.random() < 0.2 else 0.0
 
 def build_message(sensor_id, sensor_type, value):
     return json.dumps({

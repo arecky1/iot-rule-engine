@@ -38,3 +38,6 @@ simulator/venv/
 # Mosquitto runtime files
 mosquitto/data/
 mosquitto/log/
+
+# logs
+.log

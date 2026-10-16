@@ -1,6 +1,7 @@
 package com.pajor.arkadiusz.iot_rule_engine.listener;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
+import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEngine;
 import com.pajor.arkadiusz.iot_rule_engine.model.SensorEvent;
 import com.pajor.arkadiusz.iot_rule_engine.repository.SensorEventRepository;
 import org.slf4j.Logger;
@@ -16,11 +17,16 @@ public class MqttMessageListener {
 
     private final ObjectMapper objectMapper;
     private final SensorEventRepository sensorEventRepository;
+    private final RuleEngine ruleEngine;
 
-    public MqttMessageListener(ObjectMapper objectMapper, SensorEventRepository sensorEventRepository) {
+    public MqttMessageListener(ObjectMapper objectMapper,
+                               SensorEventRepository sensorEventRepository,
+                               RuleEngine ruleEngine) {
         this.objectMapper = objectMapper;
         this.sensorEventRepository = sensorEventRepository;
+        this.ruleEngine = ruleEngine;
     }
+
     @ServiceActivator(inputChannel = "mqttInputChannel")
     public void handleMessage(String payload) {
        try{
@@ -34,6 +40,7 @@ public class MqttMessageListener {
                    .build();
 
            sensorEventRepository.save(event);
+           ruleEngine.evaluate(dto);
            log.info("Zapisano zdarzenie: {} = {}", dto.getSensorId(), dto.getValue());
        }catch (Exception e){
            log.error("Błąd deserializacji wiadomości MQTT: {}", e.getMessage());

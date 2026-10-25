@@ -1,11 +1,13 @@
 package com.pajor.arkadiusz.iot_rule_engine.engine;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
+import com.pajor.arkadiusz.iot_rule_engine.event.SensorDataReceivedEvent;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import com.pajor.arkadiusz.iot_rule_engine.repository.RuleRepository;
 import com.pajor.arkadiusz.iot_rule_engine.repository.SensorEventRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -39,5 +41,10 @@ public class RuleEngine {
                         rule.getName(), event.getSensorId(), event.getValue(), rule.getAction());
             }
         }
+    }
+
+    @EventListener
+    public void onSensorData(SensorDataReceivedEvent event) {
+        evaluate(event.data());
     }
 }

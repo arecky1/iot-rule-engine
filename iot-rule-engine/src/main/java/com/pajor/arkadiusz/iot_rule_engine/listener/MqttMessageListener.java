@@ -1,11 +1,12 @@
 package com.pajor.arkadiusz.iot_rule_engine.listener;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
-import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEngine;
+import com.pajor.arkadiusz.iot_rule_engine.event.SensorDataReceivedEvent;
 import com.pajor.arkadiusz.iot_rule_engine.model.SensorEvent;
 import com.pajor.arkadiusz.iot_rule_engine.repository.SensorEventRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
@@ -17,14 +18,14 @@ public class MqttMessageListener {
 
     private final ObjectMapper objectMapper;
     private final SensorEventRepository sensorEventRepository;
-    private final RuleEngine ruleEngine;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MqttMessageListener(ObjectMapper objectMapper,
                                SensorEventRepository sensorEventRepository,
-                               RuleEngine ruleEngine) {
+                               ApplicationEventPublisher eventPublisher) {
         this.objectMapper = objectMapper;
         this.sensorEventRepository = sensorEventRepository;
-        this.ruleEngine = ruleEngine;
+        this.eventPublisher = eventPublisher;
     }
 
     @ServiceActivator(inputChannel = "mqttInputChannel")
@@ -40,7 +41,7 @@ public class MqttMessageListener {
                    .build();
 
            sensorEventRepository.save(event);
-           ruleEngine.evaluate(dto);
+           eventPublisher.publishEvent(new SensorDataReceivedEvent(dto));
            log.info("Saved event: {} = {}", dto.getSensorId(), dto.getValue());
        }catch (Exception e){
            log.error("MQTT message deserialization failed: {}", e.getMessage());

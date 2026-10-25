@@ -35,7 +35,7 @@ public class RuleEngine {
             boolean matches = condition.evaluate(event);
 
             if(matches){
-                log.info("Reguła '{}' wyzwolona dla zdarzenia {} = {} -> akcja: {}",
+                log.info("Rule '{}' evaluated for event {} = {} -> action: {}",
                         rule.getName(), event.getSensorId(), event.getValue(), rule.getAction());
             }
         }

@@ -50,7 +50,7 @@ def main():
     client.connect(BROKER, PORT)
     client.loop_start()
 
-    print("Symulator uruchomiony. Publikowanie danych...")
+    print("Simulator started. Publishing data...")
 
     while True:
         temp = generate_temperature()
@@ -58,17 +58,17 @@ def main():
         motion = generate_motion()
         light = generate_light()
 
-        client.publish(TOPIC_TEMPERATURE, build_message("temp-salon-01", "TEMPERATURE", temp))
-        print(f"[TEMPERATURE] temp-salon-01: {temp}°C")
+        client.publish(TOPIC_TEMPERATURE, build_message("temp-living-room-01", "TEMPERATURE", temp))
+        print(f"[TEMPERATURE] temp-living-room-01: {temp}°C")
 
-        client.publish(TOPIC_HUMIDITY, build_message("humidity-salon-01", "HUMIDITY", humidity))
-        print(f"[HUMIDITY]    humidity-salon-01: {humidity}%")
+        client.publish(TOPIC_HUMIDITY, build_message("humidity-living-room-01", "HUMIDITY", humidity))
+        print(f"[HUMIDITY]    humidity-living-room-01: {humidity}%")
 
-        client.publish(TOPIC_MOTION, build_message("motion-przedpokój-01", "MOTION", motion))
-        print(f"[MOTION]      motion-przedpokój-01: {motion}")
+        client.publish(TOPIC_MOTION, build_message("motion-hallway-01", "MOTION", motion))
+        print(f"[MOTION]      motion-hallway-01: {motion}")
 
-        client.publish(TOPIC_LIGHT, build_message("light-salon-01", "LIGHT", light))
-        print(f"[LIGHT]      light-salon-01: {light}")
+        client.publish(TOPIC_LIGHT, build_message("light-living-room-01", "LIGHT", light))
+        print(f"[LIGHT]      light-living-room-01: {light}")
 
         print("---")
         time.sleep(1)

@@ -41,9 +41,9 @@ public class MqttMessageListener {
 
            sensorEventRepository.save(event);
            ruleEngine.evaluate(dto);
-           log.info("Zapisano zdarzenie: {} = {}", dto.getSensorId(), dto.getValue());
+           log.info("Saved event: {} = {}", dto.getSensorId(), dto.getValue());
        }catch (Exception e){
-           log.error("Błąd deserializacji wiadomości MQTT: {}", e.getMessage());
+           log.error("MQTT message deserialization failed: {}", e.getMessage());
        }
     }
 }

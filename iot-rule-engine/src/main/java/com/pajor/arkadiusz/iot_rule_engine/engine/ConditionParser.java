@@ -27,12 +27,12 @@ public class ConditionParser {
             JsonNode root = objectMapper.readTree(conditionJson);
             return parseNode(root);
         }catch (Exception e){
-            throw new RuntimeException("Błąd parsowania warunku: " + e.getMessage());
+            throw new RuntimeException("Failed to parse condition: " + e.getMessage());
         }
     }
 
     private Condition parseNode(JsonNode node){
-        log.info("Parsowanie węzła: {}", node.toString());
+        log.info("Parsing node: {}", node.toString());
 
         JsonNode nodeType = node.get("type");
         log.info("typeNode: {}", nodeType);
@@ -56,7 +56,7 @@ public class ConditionParser {
 
             String operator = node.get("operator").asText();
             Double threshold = node.get("value").asDouble();
-            log.info("Tworzenie SimpleCondition: type={}, operator={}, threshold={}", type, operator, threshold);
+            log.info("Creating SimpleCondition: type={}, operator={}, threshold={}", type, operator, threshold);
             ComparisonStrategy strategy = resolveStrategy(operator);
             log.info("Strategy: {}", strategy.getClass().getSimpleName());
             return new SimpleCondition(type, strategy, threshold);
@@ -68,7 +68,7 @@ public class ConditionParser {
             case "GREATER_THAN" -> new GreaterThanStrategy();
             case "LESS_THAN" -> new LessThanStrategy();
             case "EQUALS" -> new EqualsStrategy();
-            default -> throw new RuntimeException("Nieznany operator: " + operator);
+            default -> throw new RuntimeException("Unknown operator: " + operator);
         };
     }
 }

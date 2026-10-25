@@ -1,5 +1,6 @@
 package com.pajor.arkadiusz.iot_rule_engine.service;
 
+import com.pajor.arkadiusz.iot_rule_engine.dto.RuleCreateRequest;
 import com.pajor.arkadiusz.iot_rule_engine.dto.RuleUpdateRequest;
 import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
@@ -33,26 +34,34 @@ public class RuleService {
         return ruleRepository.findById(id).orElseThrow(() -> new RuleNotFoundException(id));
     }
 
-    public Rule createRule (Rule rule){
-        validateCondition(rule.getConditionJson());
+    public Rule createRule (RuleCreateRequest request){
+        validateCondition(request.getConditionJson());
+
+        Rule rule = Rule.builder()
+                .name(request.getName())
+                .conditionJson(request.getConditionJson())
+                .action(request.getAction())
+                .active(true)
+                .build();
+
         Rule savedRule = ruleRepository.save(rule);
         ruleCache.reload();
         return savedRule;
     }
 
-    public Rule updateRule(RuleUpdateRequest updatedRule, Long id){
+    public Rule updateRule(RuleUpdateRequest request, Long id){
         Rule rule = ruleRepository.findById(id).orElseThrow(() -> new RuleNotFoundException(id));
 
         if(!rule.isActive()){
             throw new InactiveRuleException(id);
         }
 
-        if(updatedRule.getName() != null) rule.setName(updatedRule.getName());
-        if(updatedRule.getConditionJson() != null){
-            validateCondition(updatedRule.getConditionJson());
-            rule.setConditionJson(updatedRule.getConditionJson());
+        if(request.getName() != null) rule.setName(request.getName());
+        if(request.getConditionJson() != null){
+            validateCondition(request.getConditionJson());
+            rule.setConditionJson(request.getConditionJson());
         }
-        if(updatedRule.getAction() != null) rule.setAction(updatedRule.getAction());
+        if(request.getAction() != null) rule.setAction(request.getAction());
 
         Rule savedRule = ruleRepository.save(rule);
         ruleCache.reload();

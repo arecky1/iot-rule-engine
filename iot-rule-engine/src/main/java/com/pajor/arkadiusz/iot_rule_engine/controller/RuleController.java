@@ -1,8 +1,10 @@
 package com.pajor.arkadiusz.iot_rule_engine.controller;
 
+import com.pajor.arkadiusz.iot_rule_engine.dto.RuleCreateRequest;
 import com.pajor.arkadiusz.iot_rule_engine.dto.RuleUpdateRequest;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import com.pajor.arkadiusz.iot_rule_engine.service.RuleService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,14 +32,14 @@ public class RuleController {
     }
 
     @PostMapping
-    public ResponseEntity<Rule> createRule(@RequestBody Rule rule){
-        Rule saved = ruleService.createRule(rule);
+    public ResponseEntity<Rule> createRule(@Valid @RequestBody RuleCreateRequest request){
+        Rule saved = ruleService.createRule(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<Rule> updateRule(@RequestBody RuleUpdateRequest updated, @PathVariable Long id){
-        return ResponseEntity.ok(ruleService.updateRule(updated, id));
+    public ResponseEntity<Rule> updateRule(@Valid @RequestBody RuleUpdateRequest request, @PathVariable Long id){
+        return ResponseEntity.ok(ruleService.updateRule(request, id));
     }
 
     @DeleteMapping("/{id}")

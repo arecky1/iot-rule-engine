@@ -2,6 +2,7 @@ package com.pajor.arkadiusz.iot_rule_engine.service;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.RuleUpdateRequest;
 import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
+import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
 import com.pajor.arkadiusz.iot_rule_engine.exception.InactiveRuleException;
 import com.pajor.arkadiusz.iot_rule_engine.exception.InvalidConditionException;
 import com.pajor.arkadiusz.iot_rule_engine.exception.RuleNotFoundException;
@@ -16,10 +17,12 @@ public class RuleService {
 
     private final RuleRepository ruleRepository;
     private final ConditionParser conditionParser;
+    private final RuleCache ruleCache;
 
-    public RuleService(RuleRepository ruleRepository, ConditionParser conditionParser) {
+    public RuleService(RuleRepository ruleRepository, ConditionParser conditionParser, RuleCache ruleCache) {
         this.ruleRepository = ruleRepository;
         this.conditionParser = conditionParser;
+        this.ruleCache = ruleCache;
     }
 
     public List<Rule> getRules(){
@@ -32,7 +35,9 @@ public class RuleService {
 
     public Rule createRule (Rule rule){
         validateCondition(rule.getConditionJson());
-        return ruleRepository.save(rule);
+        Rule savedRule = ruleRepository.save(rule);
+        ruleCache.reload();
+        return savedRule;
     }
 
     public Rule updateRule(RuleUpdateRequest updatedRule, Long id){
@@ -49,13 +54,16 @@ public class RuleService {
         }
         if(updatedRule.getAction() != null) rule.setAction(updatedRule.getAction());
 
-        return ruleRepository.save(rule);
+        Rule savedRule = ruleRepository.save(rule);
+        ruleCache.reload();
+        return savedRule;
     }
 
     public Rule deleteRuleById(Long id){
         Rule ruleToDelete = ruleRepository.findById(id).orElseThrow(() -> new RuleNotFoundException(id));
         ruleToDelete.setActive(false);
         ruleRepository.save(ruleToDelete);
+        ruleCache.reload();
         return ruleToDelete;
     }
 
@@ -66,7 +74,9 @@ public class RuleService {
             ruleToActivate.setActive(true);
         }
 
-        return ruleRepository.save(ruleToActivate);
+        Rule savedRule = ruleRepository.save(ruleToActivate);
+        ruleCache.reload();
+        return savedRule;
     }
 
     private void validateCondition(String json){

@@ -19,6 +19,7 @@ state = {
 
 def generate_temperature():
     state["temperature"] += random.uniform(-0.5, 0.5)
+    state["temperature"] = max(15.0, min(30.0, state["temperature"]))
     state["temperature"] = round(state["temperature"], 2)
     return state["temperature"]
 

@@ -19,11 +19,11 @@ public class CompositeCondition implements Condition {
     }
 
     @Override
-    public boolean evaluate(SensorEventDto event) {
+    public boolean evaluate(SensorState state) {
         if( operator == LogicalOperator.AND){
-            return conditions.stream().allMatch(c -> c.evaluate(event));
+            return conditions.stream().allMatch(c -> c.evaluate(state));
         }else {
-            return conditions.stream().anyMatch(c -> c.evaluate(event));
+            return conditions.stream().anyMatch(c -> c.evaluate(state));
         }
     }
 }

@@ -1,7 +1,5 @@
 package com.pajor.arkadiusz.iot_rule_engine.engine;
 
-import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
-
 public class SimpleCondition implements Condition{
 
     private final String sensorType;
@@ -15,10 +13,9 @@ public class SimpleCondition implements Condition{
     }
 
     @Override
-    public boolean evaluate(SensorEventDto event) {
-        if(!event.getType().equals(sensorType)){
-            return false;
-        }
-        return strategy.compare(event.getValue(), thresholdValue);
+    public boolean evaluate(SensorState state) {
+        return state.get(sensorType)
+                .map(value -> strategy.compare(value, thresholdValue))
+                .orElse(false);
     }
 }

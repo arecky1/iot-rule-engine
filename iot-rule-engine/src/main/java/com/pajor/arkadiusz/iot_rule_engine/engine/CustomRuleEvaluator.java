@@ -21,11 +21,11 @@ public class CustomRuleEvaluator implements RuleEvaluator {
     }
 
     @Override
-    public List<Rule> evaluate(SensorEventDto event){
+    public List<Rule> evaluate(SensorEventDto event) {
         sensorState.update(event);
         List<Rule> triggered = new ArrayList<>();
-        for(RuleCache.CompiledRule compiled : ruleCache.getCompiledRules()) {
-            if(compiled.condition().evaluate(sensorState)) {
+        for (RuleCache.CompiledRule compiled : ruleCache.getCompiledRules()) {
+            if (compiled.condition().isTriggeredBy(sensorState, event.getType())) {
                 triggered.add(compiled.rule());
             }
         }

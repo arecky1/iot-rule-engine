@@ -26,4 +26,13 @@ public class CompositeCondition implements Condition {
             return conditions.stream().anyMatch(c -> c.evaluate(state));
         }
     }
+
+    @Override
+    public boolean isTriggeredBy(SensorState state, String eventType) {
+        if (operator == LogicalOperator.AND) {
+            return evaluate(state)
+                    && conditions.stream().anyMatch(c -> c.isTriggeredBy(state, eventType));
+        }
+        return conditions.stream().anyMatch(c -> c.isTriggeredBy(state, eventType));
+    }
 }

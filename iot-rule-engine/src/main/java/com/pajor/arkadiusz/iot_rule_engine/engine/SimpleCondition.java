@@ -18,4 +18,9 @@ public class SimpleCondition implements Condition{
                 .map(value -> strategy.compare(value, thresholdValue))
                 .orElse(false);
     }
+
+    @Override
+    public boolean isTriggeredBy(SensorState state, String eventType) {
+        return sensorType.equals(eventType) && evaluate(state);
+    }
 }

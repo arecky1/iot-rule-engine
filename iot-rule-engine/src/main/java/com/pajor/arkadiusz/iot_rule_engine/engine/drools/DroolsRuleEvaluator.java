@@ -48,7 +48,7 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
                 .toList();
 
         String drl = drlGenerator.generate(rules);
-        log.info("Generated DRL:\n{}", drl);
+        log.debug("Generated DRL:\n{}", drl);
 
         KieHelper helper = new KieHelper();
         helper.addContent(drl, ResourceType.DRL);
@@ -75,7 +75,7 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
     }
 
     @Override
-    public synchronized  List<Rule> evaluate(SensorEventDto event){
+    public synchronized List<Rule> evaluate(SensorEventDto event){
         SensorReading reading = readings.get(event.getType());
         if(reading == null){
             reading = new SensorReading(event.getType(), event.getValue());

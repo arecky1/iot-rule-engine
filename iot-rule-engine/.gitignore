@@ -45,3 +45,6 @@ mosquitto/log/
 ### .DS_Store ###
 simulator/.DS_Store
 .DS_Store
+
+# benchmark results
+cp.txt

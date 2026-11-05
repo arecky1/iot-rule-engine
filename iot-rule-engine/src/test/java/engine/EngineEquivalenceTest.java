@@ -22,19 +22,27 @@ import java.util.stream.Collectors;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Verifies that the custom evaluator and the Drools evaluator trigger exactly the same
+ * rules after every event. Rules and events are generated exactly as in EngineBenchmark
+ * (same generator, seeds, pool size and draw order), so the test covers the same data
+ * that the benchmark measures.
+ */
 class EngineEquivalenceTest {
 
+    private static final long RULE_SEED = 42;
+    private static final long EVENT_SEED = 7;
+    private static final int EVENT_POOL_SIZE = 10_000;
     private static final String[] TYPES = {"TEMPERATURE", "HUMIDITY", "MOTION", "LIGHT"};
-    private static final int EVENT_COUNT = 2000;
 
-    private final Random random = new Random(42);
+    private static final int POOL_PASSES = 2;
 
     @ParameterizedTest(name = "{0} rules")
     @ValueSource(ints = {10, 50, 100, 500, 1000})
     void bothEnginesTriggerTheSameRules(int ruleCount) {
         JsonMapper mapper = JsonMapper.builder().build();
 
-        List<Rule> rules = new RuleGenerator(42).generate(ruleCount);
+        List<Rule> rules = new RuleGenerator(RULE_SEED).generate(ruleCount);
         Map<Long, String> conditionById = rules.stream()
                 .collect(Collectors.toMap(Rule::getId, Rule::getConditionJson));
 
@@ -49,32 +57,49 @@ class EngineEquivalenceTest {
         DroolsRuleEvaluator drools = new DroolsRuleEvaluator(cache, new DrlGenerator(mapper));
         drools.rebuild();
 
-        for (int i = 0; i < EVENT_COUNT; i++) {
-            String type = TYPES[random.nextInt(TYPES.length)];
-            double value = random.nextInt(41);
-            SensorEventDto event = new SensorEventDto("test-sensor", type, value, LocalDateTime.now());
+        SensorEventDto[] pool = createEventPool();
+
+        for (int i = 0; i < EVENT_POOL_SIZE * POOL_PASSES; i++) {
+            SensorEventDto event = pool[i % EVENT_POOL_SIZE];
 
             Set<Long> expected = ids(custom.evaluate(event));
             Set<Long> actual = ids(drools.evaluate(event));
 
             if (!expected.equals(actual)) {
-                Set<Long> diff = new TreeSet<>(expected);
-                diff.addAll(actual);
-                Set<Long> same = new TreeSet<>(expected);
-                same.retainAll(actual);
-                diff.removeAll(same);
-
-                StringBuilder msg = new StringBuilder(
-                        "Mismatch at event #" + i + " (" + type + " = " + value + ")\n"
-                                + "custom=" + expected + "\ndrools=" + actual + "\n");
-                diff.forEach(id -> msg.append("rule ").append(id).append(": ")
-                        .append(conditionById.get(id)).append("\n"));
-                throw new AssertionError(msg.toString());
+                throw new AssertionError(
+                        mismatchMessage(i, event, expected, actual, conditionById));
             }
         }
     }
 
+    private SensorEventDto[] createEventPool() {
+        Random random = new Random(EVENT_SEED);
+        SensorEventDto[] pool = new SensorEventDto[EVENT_POOL_SIZE];
+        for (int i = 0; i < EVENT_POOL_SIZE; i++) {
+            pool[i] = new SensorEventDto("bench-sensor", TYPES[random.nextInt(TYPES.length)],
+                    (double) random.nextInt(41), LocalDateTime.now());
+        }
+        return pool;
+    }
+
     private Set<Long> ids(List<Rule> rules) {
         return rules.stream().map(Rule::getId).collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private String mismatchMessage(int index, SensorEventDto event, Set<Long> expected,
+                                   Set<Long> actual, Map<Long, String> conditionById) {
+        Set<Long> differing = new TreeSet<>(expected);
+        differing.addAll(actual);
+        Set<Long> common = new TreeSet<>(expected);
+        common.retainAll(actual);
+        differing.removeAll(common);
+
+        StringBuilder message = new StringBuilder("Mismatch at event #" + index
+                + " (" + event.getType() + " = " + event.getValue() + ")\n"
+                + "custom=" + expected + "\n"
+                + "drools=" + actual + "\n");
+        differing.forEach(id -> message.append("rule ").append(id).append(": ")
+                .append(conditionById.get(id)).append("\n"));
+        return message.toString();
     }
 }

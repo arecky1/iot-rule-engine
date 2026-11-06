@@ -6,14 +6,12 @@ import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DrlGenerator;
 import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DroolsRuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import com.pajor.arkadiusz.iot_rule_engine.repository.RuleRepository;
-import com.pajor.arkadiusz.iot_rule_engine.support.RuleGenerator;
+import support.BenchmarkData;
 import org.openjdk.jmh.annotations.*;
 import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
 import static org.mockito.Mockito.mock;
@@ -27,14 +25,14 @@ import static org.mockito.Mockito.when;
 @Fork(2)
 public class EngineBenchmark {
 
-    private static final String[] TYPES = {"TEMPERATURE", "HUMIDITY", "MOTION", "LIGHT"};
-    private static final int EVENT_POOL_SIZE = 10_000;
-
     @Param({"custom", "drools"})
     public String engine;
 
     @Param({"10", "50", "100", "500", "1000"})
     public int ruleCount;
+
+    @Param({"40", "10000"})
+    public int valueRange;
 
     private RuleEvaluator evaluator;
     private SensorEventDto[] events;
@@ -44,7 +42,7 @@ public class EngineBenchmark {
     public void setUp() {
         JsonMapper mapper = JsonMapper.builder().build();
 
-        List<Rule> rules = new RuleGenerator(42).generate(ruleCount);
+        List<Rule> rules = BenchmarkData.rules(ruleCount, valueRange);
         RuleRepository repository = mock(RuleRepository.class);
         when(repository.findByActiveTrue()).thenReturn(rules);
 
@@ -60,19 +58,14 @@ public class EngineBenchmark {
             evaluator = drools;
         }
 
-        Random random = new Random(7);
-        events = new SensorEventDto[EVENT_POOL_SIZE];
-        for (int i = 0; i < EVENT_POOL_SIZE; i++) {
-            events[i] = new SensorEventDto("bench-sensor", TYPES[random.nextInt(TYPES.length)],
-                    (double) random.nextInt(41), LocalDateTime.now());
-        }
+        events = BenchmarkData.events(valueRange);
         index = 0;
     }
 
     @Benchmark
     public List<Rule> evaluate() {
         SensorEventDto event = events[index];
-        index = (index + 1) % EVENT_POOL_SIZE;
+        index = (index + 1) % events.length;
         return evaluator.evaluate(event);
     }
 }

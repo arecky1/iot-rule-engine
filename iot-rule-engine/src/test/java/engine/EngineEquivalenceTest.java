@@ -9,40 +9,40 @@ import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DrlGenerator;
 import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DroolsRuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import com.pajor.arkadiusz.iot_rule_engine.repository.RuleRepository;
-import com.pajor.arkadiusz.iot_rule_engine.support.RuleGenerator;
+import support.BenchmarkData;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Verifies that the custom evaluator and the Drools evaluator trigger exactly the same
- * rules after every event. Rules and events are generated exactly as in EngineBenchmark
- * (same generator, seeds, pool size and draw order), so the test covers the same data
- * that the benchmark measures.
+ * Verifies that the custom evaluator and the Drools evaluator trigger exactly the same rules
+ * after every event, for the same rule sets and event pools that EngineBenchmark measures
  */
 class EngineEquivalenceTest {
 
-    private static final long RULE_SEED = 42;
-    private static final long EVENT_SEED = 7;
-    private static final int EVENT_POOL_SIZE = 10_000;
-    private static final String[] TYPES = {"TEMPERATURE", "HUMIDITY", "MOTION", "LIGHT"};
-
     private static final int POOL_PASSES = 2;
 
-    @ParameterizedTest(name = "{0} rules")
-    @ValueSource(ints = {10, 50, 100, 500, 1000})
-    void bothEnginesTriggerTheSameRules(int ruleCount) {
+    static Stream<Arguments> configurations() {
+        return Stream.of(10, 50, 100, 500, 1000)
+                .flatMap(rules -> Stream.of(40, 10_000).map(range -> Arguments.of(rules, range)));
+    }
+
+    @ParameterizedTest(name = "{0} rules, values 0-{1}")
+    @MethodSource("configurations")
+    void bothEnginesTriggerTheSameRules(int ruleCount, int valueRange) {
         JsonMapper mapper = JsonMapper.builder().build();
 
-        List<Rule> rules = new RuleGenerator(RULE_SEED).generate(ruleCount);
+        List<Rule> rules = BenchmarkData.rules(ruleCount, valueRange);
         Map<Long, String> conditionById = rules.stream()
                 .collect(Collectors.toMap(Rule::getId, Rule::getConditionJson));
 
@@ -57,29 +57,22 @@ class EngineEquivalenceTest {
         DroolsRuleEvaluator drools = new DroolsRuleEvaluator(cache, new DrlGenerator(mapper));
         drools.rebuild();
 
-        SensorEventDto[] pool = createEventPool();
+        SensorEventDto[] pool = BenchmarkData.events(valueRange);
+        long totalTriggered = 0;
 
-        for (int i = 0; i < EVENT_POOL_SIZE * POOL_PASSES; i++) {
-            SensorEventDto event = pool[i % EVENT_POOL_SIZE];
+        for (int i = 0; i < pool.length * POOL_PASSES; i++) {
+            SensorEventDto event = pool[i % pool.length];
 
             Set<Long> expected = ids(custom.evaluate(event));
             Set<Long> actual = ids(drools.evaluate(event));
+            totalTriggered += expected.size();
 
             if (!expected.equals(actual)) {
-                throw new AssertionError(
-                        mismatchMessage(i, event, expected, actual, conditionById));
+                throw new AssertionError(mismatchMessage(i, event, expected, actual, conditionById));
             }
         }
-    }
 
-    private SensorEventDto[] createEventPool() {
-        Random random = new Random(EVENT_SEED);
-        SensorEventDto[] pool = new SensorEventDto[EVENT_POOL_SIZE];
-        for (int i = 0; i < EVENT_POOL_SIZE; i++) {
-            pool[i] = new SensorEventDto("bench-sensor", TYPES[random.nextInt(TYPES.length)],
-                    (double) random.nextInt(41), LocalDateTime.now());
-        }
-        return pool;
+        assertTrue(totalTriggered > 0, "No rule was triggered, the test proves nothing");
     }
 
     private Set<Long> ids(List<Rule> rules) {

@@ -1,4 +1,4 @@
-package com.pajor.arkadiusz.iot_rule_engine.support;
+package support;
 
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 
@@ -8,13 +8,19 @@ import java.util.Random;
 
 public class RuleGenerator {
 
-    private static final String[] TYPES = {"TEMPERATURE", "HUMIDITY", "MOTION", "LIGHT"};
+    public static final String[] TYPES = {"TEMPERATURE", "HUMIDITY", "MOTION", "LIGHT"};
     private static final String[] OPERATORS = {"GREATER_THAN", "LESS_THAN", "EQUALS"};
 
     private final Random random;
+    private final int maxValue;
 
     public RuleGenerator(long seed) {
+        this(seed, 40);
+    }
+
+    public RuleGenerator(long seed, int maxValue) {
         this.random = new Random(seed);
+        this.maxValue = maxValue;
     }
 
     public List<Rule> generate(int count) {
@@ -36,7 +42,7 @@ public class RuleGenerator {
             String type = TYPES[random.nextInt(TYPES.length)];
             String operator = OPERATORS[random.nextInt(OPERATORS.length)];
             return "{\"type\":\"%s\",\"operator\":\"%s\",\"value\":%d.0}"
-                    .formatted(type, operator, random.nextInt(41));
+                    .formatted(type, operator, random.nextInt(maxValue + 1));
         }
         String logical = random.nextBoolean() ? "AND" : "OR";
         int children = 2 + random.nextInt(2);

@@ -1,21 +1,14 @@
 package benchmark;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
-import com.pajor.arkadiusz.iot_rule_engine.engine.*;
-import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DrlGenerator;
-import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DroolsRuleEvaluator;
+import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
-import com.pajor.arkadiusz.iot_rule_engine.repository.RuleRepository;
 import support.BenchmarkData;
+import support.Engines;
 import org.openjdk.jmh.annotations.*;
-import org.springframework.context.ApplicationEventPublisher;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @State(Scope.Thread)
 @BenchmarkMode({Mode.AverageTime, Mode.SampleTime})
@@ -25,7 +18,8 @@ import static org.mockito.Mockito.when;
 @Fork(2)
 public class EngineBenchmark {
 
-    @Param({"custom", "drools"})
+    /** engine names: see support.Engines */
+    @Param({"custom", "drools", "drools-exec"})
     public String engine;
 
     @Param({"10", "50", "100", "500", "1000"})
@@ -40,23 +34,7 @@ public class EngineBenchmark {
 
     @Setup(Level.Trial)
     public void setUp() {
-        JsonMapper mapper = JsonMapper.builder().build();
-
-        List<Rule> rules = BenchmarkData.rules(ruleCount, valueRange);
-        RuleRepository repository = mock(RuleRepository.class);
-        when(repository.findByActiveTrue()).thenReturn(rules);
-
-        RuleCache cache = new RuleCache(repository, new ConditionParser(mapper),
-                mock(ApplicationEventPublisher.class));
-        cache.reload();
-
-        if (engine.equals("custom")) {
-            evaluator = new CustomRuleEvaluator(cache, new SensorState());
-        } else {
-            DroolsRuleEvaluator drools = new DroolsRuleEvaluator(cache, new DrlGenerator(mapper));
-            drools.rebuild();
-            evaluator = drools;
-        }
+        evaluator = Engines.create(engine, BenchmarkData.rules(ruleCount, valueRange));
 
         events = BenchmarkData.events(valueRange);
         index = 0;

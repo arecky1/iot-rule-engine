@@ -48,3 +48,4 @@ simulator/.DS_Store
 
 # benchmark results
 cp.txt
+.venv-analysis/

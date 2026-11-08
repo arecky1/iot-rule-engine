@@ -1,61 +1,54 @@
 package engine;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
-import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
-import com.pajor.arkadiusz.iot_rule_engine.engine.CustomRuleEvaluator;
-import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
-import com.pajor.arkadiusz.iot_rule_engine.engine.SensorState;
-import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DrlGenerator;
-import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DroolsRuleEvaluator;
+import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
-import com.pajor.arkadiusz.iot_rule_engine.repository.RuleRepository;
 import support.BenchmarkData;
+import support.Engines;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.context.ApplicationEventPublisher;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
- * Verifies that the custom evaluator and the Drools evaluator trigger exactly the same rules
+ * Verifies that the custom evaluator and every Drools configuration trigger exactly the same rules
  * after every event, for the same rule sets and event pools that EngineBenchmark measures
  */
 class EngineEquivalenceTest {
 
     private static final int POOL_PASSES = 2;
 
+    /**
+     * -Dequivalence.full=true adds the 2000 and 5000 rule sets measured by EngineBenchmark
+     * (several minutes); without it the test covers up to 1000 rules and stays fast enough
+     * for every build.
+     */
+    private static final boolean FULL = Boolean.getBoolean("equivalence.full");
+
     static Stream<Arguments> configurations() {
-        return Stream.of(10, 50, 100, 500, 1000)
-                .flatMap(rules -> Stream.of(40, 10_000).map(range -> Arguments.of(rules, range)));
+        List<Integer> ruleCounts = FULL
+                ? List.of(10, 50, 100, 500, 1000, 2000, 5000)
+                : List.of(10, 50, 100, 500, 1000);
+        return Stream.of(Engines.DROOLS, Engines.DROOLS_EXEC)
+                .flatMap(drools -> ruleCounts.stream()
+                        .flatMap(rules -> Stream.of(40, 10_000).map(range -> Arguments.of(drools, rules, range))));
     }
 
-    @ParameterizedTest(name = "{0} rules, values 0-{1}")
+    @ParameterizedTest(name = "custom vs {0}, {1} rules, values 0-{2}")
     @MethodSource("configurations")
-    void bothEnginesTriggerTheSameRules(int ruleCount, int valueRange) {
-        JsonMapper mapper = JsonMapper.builder().build();
+    void bothEnginesTriggerTheSameRules(String droolsEngine, int ruleCount, int valueRange) {
 
         List<Rule> rules = BenchmarkData.rules(ruleCount, valueRange);
         Map<Long, String> conditionById = rules.stream()
                 .collect(Collectors.toMap(Rule::getId, Rule::getConditionJson));
 
-        RuleRepository repository = mock(RuleRepository.class);
-        when(repository.findByActiveTrue()).thenReturn(rules);
-
-        RuleCache cache = new RuleCache(repository, new ConditionParser(mapper),
-                mock(ApplicationEventPublisher.class));
-        cache.reload();
-
-        CustomRuleEvaluator custom = new CustomRuleEvaluator(cache, new SensorState());
-        DroolsRuleEvaluator drools = new DroolsRuleEvaluator(cache, new DrlGenerator(mapper));
-        drools.rebuild();
+        RuleEvaluator custom = Engines.create(Engines.CUSTOM, rules);
+        RuleEvaluator drools = Engines.create(droolsEngine, rules);
 
         SensorEventDto[] pool = BenchmarkData.events(valueRange);
         long totalTriggered = 0;

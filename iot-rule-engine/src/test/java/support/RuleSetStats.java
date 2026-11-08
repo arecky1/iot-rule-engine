@@ -24,7 +24,7 @@ public final class RuleSetStats {
 
     private static final Pattern LEAF = Pattern.compile(
             "\\{\"type\":\"(\\w+)\",\"operator\":\"(\\w+)\",\"value\":([0-9.]+)\\}");
-    private static final int[] RULE_COUNTS = {10, 50, 100, 500, 1000};
+    private static final int[] RULE_COUNTS = {10, 50, 100, 500, 1000, 2000, 5000};
     private static final int[] VALUE_RANGES = {40, 10_000};
 
     private RuleSetStats() {

@@ -1,8 +1,7 @@
 package com.pajor.arkadiusz.iot_rule_engine.engine;
 
-import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
-
 import java.util.List;
+import java.util.Set;
 
 public class CompositeCondition implements Condition {
 
@@ -34,5 +33,12 @@ public class CompositeCondition implements Condition {
                     && conditions.stream().anyMatch(c -> c.isTriggeredBy(state, eventType));
         }
         return conditions.stream().anyMatch(c -> c.isTriggeredBy(state, eventType));
+    }
+
+    @Override
+    public void collectWindows(Set<WindowSpec> windows) {
+        for (Condition condition : conditions) {
+            condition.collectWindows(windows);
+        }
     }
 }

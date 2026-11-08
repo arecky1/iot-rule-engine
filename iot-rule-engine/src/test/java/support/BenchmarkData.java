@@ -20,6 +20,20 @@ public final class BenchmarkData {
         return new RuleGenerator(RULE_SEED, valueRange).generate(ruleCount);
     }
 
+    /** Rule sets with aggregation leaves (average over a sliding window), same seed as {@link #rules}. */
+    public static List<Rule> aggregationRules(int ruleCount, int valueRange, double aggregateShare,
+                                              int... windowSeconds) {
+        return new RuleGenerator(RULE_SEED, valueRange, aggregateShare, windowSeconds).generate(ruleCount);
+    }
+
+    /**
+     * The same event pool as {@link #events}, replayed endlessly with event timestamps that keep
+     * growing at the given rate, so that sliding windows fill up and expire as in a real stream.
+     */
+    public static EventStream timedEvents(int valueRange, double eventsPerSecond) {
+        return new EventStream(events(valueRange), Math.round(1_000_000_000L / eventsPerSecond));
+    }
+
     public static SensorEventDto[] events(int valueRange) {
         Random random = new Random(EVENT_SEED);
         String[] types = RuleGenerator.TYPES;

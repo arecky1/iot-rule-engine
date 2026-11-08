@@ -14,6 +14,7 @@ public class CustomRuleEvaluator implements RuleEvaluator {
 
     private final RuleCache ruleCache;
     private final SensorState sensorState;
+    private RuleCache.Snapshot configuredFor;
 
     public CustomRuleEvaluator(RuleCache ruleCache, SensorState sensorState) {
         this.ruleCache = ruleCache;
@@ -22,9 +23,30 @@ public class CustomRuleEvaluator implements RuleEvaluator {
 
     @Override
     public List<Rule> evaluate(SensorEventDto event) {
+        RuleCache.Snapshot snapshot = ruleCache.getSnapshot();
+        if (snapshot != configuredFor) {
+            configureWindows(snapshot);
+        }
+        if (snapshot.windows().isEmpty()) {
+            return evaluateUnsynchronized(snapshot, event);
+        }
+        // windows are mutable state shared by update and evaluation, like a Drools session
+        synchronized (this) {
+            return evaluateUnsynchronized(snapshot, event);
+        }
+    }
+
+    private synchronized void configureWindows(RuleCache.Snapshot snapshot) {
+        if (snapshot != configuredFor) {
+            sensorState.configureWindows(snapshot.windows());
+            configuredFor = snapshot;
+        }
+    }
+
+    private List<Rule> evaluateUnsynchronized(RuleCache.Snapshot snapshot, SensorEventDto event) {
         sensorState.update(event);
         List<Rule> triggered = new ArrayList<>();
-        for (RuleCache.CompiledRule compiled : ruleCache.getCompiledRules()) {
+        for (RuleCache.CompiledRule compiled : snapshot.rules()) {
             if (compiled.condition().isTriggeredBy(sensorState, event.getType())) {
                 triggered.add(compiled.rule());
             }

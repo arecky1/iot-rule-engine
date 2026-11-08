@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  * windowed aggregation needs (a replayed pool with repeated timestamps would never expire
  * anything). The returned event object is reused: it is valid until the next call.
  */
-public final class EventStream {
+public final class EventStream implements EventSource {
 
     public static final LocalDateTime ORIGIN = LocalDateTime.of(2026, 1, 1, 0, 0);
 
@@ -26,6 +26,7 @@ public final class EventStream {
         this.intervalNanos = intervalNanos;
     }
 
+    @Override
     public SensorEventDto next() {
         SensorEventDto event = pool[(int) (sequence % pool.length)];
         event.setTimestamp(ORIGIN.plusNanos(sequence * intervalNanos));

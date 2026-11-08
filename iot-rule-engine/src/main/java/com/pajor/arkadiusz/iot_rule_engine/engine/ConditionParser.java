@@ -45,9 +45,18 @@ public class ConditionParser {
         } else {
             String operator = node.get("operator").asText();
             Double threshold = node.get("value").asDouble();
-            ComparisonStrategy strategy = resolveStrategy(operator);
-            if (node.has("aggregate")) {
+            ComparisonStrategy strategy = strategyFor(operator);
+            boolean aggregate = node.has("aggregate");
+            boolean within = node.has("withinSeconds");
+            if (aggregate && within) {
+                throw new RuntimeException("A condition cannot have both aggregate and withinSeconds");
+            }
+            if (aggregate) {
                 return new AggregateCondition(parseWindow(node, type), strategy, threshold);
+            }
+            if (within) {
+                long seconds = positiveSeconds(node, "withinSeconds");
+                return new WithinCondition(new MatchSpec(type, operator, threshold, seconds * 1000L));
             }
             return new SimpleCondition(type, strategy, threshold);
         }
@@ -62,14 +71,18 @@ public class ConditionParser {
         if (!AVG.equals(function)) {
             throw new RuntimeException("Unknown aggregate function: " + function);
         }
-        JsonNode windowSeconds = node.get("windowSeconds");
-        if (windowSeconds == null || !windowSeconds.isIntegralNumber() || windowSeconds.longValue() <= 0) {
-            throw new RuntimeException("windowSeconds must be a positive integer");
-        }
-        return new WindowSpec(sensorType, windowSeconds.longValue() * 1000L);
+        return new WindowSpec(sensorType, positiveSeconds(node, "windowSeconds") * 1000L);
     }
 
-    private ComparisonStrategy resolveStrategy(String operator) {
+    private static long positiveSeconds(JsonNode node, String field) {
+        JsonNode seconds = node.get(field);
+        if (seconds == null || !seconds.isIntegralNumber() || seconds.longValue() <= 0) {
+            throw new RuntimeException(field + " must be a positive integer");
+        }
+        return seconds.longValue();
+    }
+
+    public static ComparisonStrategy strategyFor(String operator) {
         return switch (operator) {
             case "GREATER_THAN" -> new GreaterThanStrategy();
             case "LESS_THAN" -> new LessThanStrategy();

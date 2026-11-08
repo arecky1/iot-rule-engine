@@ -27,7 +27,7 @@ public class CustomRuleEvaluator implements RuleEvaluator {
         if (snapshot != configuredFor) {
             configureWindows(snapshot);
         }
-        if (snapshot.windows().isEmpty()) {
+        if (!snapshot.usesEventTime()) {
             return evaluateUnsynchronized(snapshot, event);
         }
         // windows are mutable state shared by update and evaluation, like a Drools session
@@ -38,7 +38,7 @@ public class CustomRuleEvaluator implements RuleEvaluator {
 
     private synchronized void configureWindows(RuleCache.Snapshot snapshot) {
         if (snapshot != configuredFor) {
-            sensorState.configureWindows(snapshot.windows());
+            sensorState.configure(snapshot.windows(), snapshot.matchWindows());
             configuredFor = snapshot;
         }
     }

@@ -2,6 +2,7 @@ package com.pajor.arkadiusz.iot_rule_engine.engine.drools;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
 import com.pajor.arkadiusz.iot_rule_engine.engine.EventTime;
+import com.pajor.arkadiusz.iot_rule_engine.engine.MatchSpec;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RulesReloadedEvent;
@@ -32,6 +33,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @ConditionalOnProperty(name = "rules.engine", havingValue = "drools")
@@ -49,9 +51,9 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
     private KieSession session;
     private Map<Long, Rule> rulesById = Map.of();
 
-    /** set when some rule aggregates over a window: STREAM mode with a pseudo clock driven by event time */
+    /** set when some rule uses a window (aggregation or correlation): STREAM mode with a pseudo clock driven by event time */
     private SessionPseudoClock pseudoClock;
-    private Set<String> aggregatedTypes = Set.of();
+    private Set<String> measuredTypes = Set.of();
     private long clockMillis = Long.MIN_VALUE;
 
     private final WindowStrategy windowStrategy;
@@ -77,7 +79,7 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
         List<Rule> rules = snapshot.rules().stream()
                 .map(RuleCache.CompiledRule::rule)
                 .toList();
-        boolean windowed = !snapshot.windows().isEmpty();
+        boolean windowed = snapshot.usesEventTime();
 
         String drl = drlGenerator.generate(rules, windowStrategy);
         log.debug("Generated DRL:\n{}", drl);
@@ -127,14 +129,20 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
                 newSession.insert(new WindowAverage(spec.sensorType(), spec.lengthMillis() / 1000));
             }
         }
+        // matches that exist before any new event (carried-over latest values, initial window
+        // results) are not caused by an event, so they are fired here and discarded; otherwise
+        // the next event would report them, which the custom engine does not do
+        newSession.fireAllRules();
+        triggered.clear();
 
         if (session != null) {
             session.dispose();
         }
         session = newSession;
         pseudoClock = newClock;
-        aggregatedTypes = snapshot.windows().stream()
-                .map(WindowSpec::sensorType)
+        measuredTypes = Stream.concat(
+                        snapshot.windows().stream().map(WindowSpec::sensorType),
+                        snapshot.matchWindows().stream().map(MatchSpec::sensorType))
                 .collect(Collectors.toUnmodifiableSet());
         rulesById = rules.stream().collect(Collectors.toMap(Rule::getId, r -> r));
     }
@@ -175,7 +183,8 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
 
     /**
      * Moves the pseudo clock to the event time (never backwards), which expires readings that
-     * left their windows, and inserts the reading as an event if some window uses its type.
+     * left their windows, and inserts the reading as an event if some window (aggregation or
+     * correlation) uses its type.
      */
     private void insertMeasurement(SensorEventDto event) {
         long timestamp = Math.max(clockMillis, EventTime.toMillis(event.getTimestamp()));
@@ -184,7 +193,7 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
         if (delta > 0) {
             pseudoClock.advanceTime(delta, TimeUnit.MILLISECONDS);
         }
-        if (aggregatedTypes.contains(event.getType())) {
+        if (measuredTypes.contains(event.getType())) {
             session.insert(new SensorMeasurement(event.getType(), event.getValue(), timestamp));
         }
     }

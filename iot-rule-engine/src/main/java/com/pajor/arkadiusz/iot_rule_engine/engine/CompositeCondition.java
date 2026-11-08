@@ -41,4 +41,11 @@ public class CompositeCondition implements Condition {
             condition.collectWindows(windows);
         }
     }
+
+    @Override
+    public void collectMatchWindows(Set<MatchSpec> matchWindows) {
+        for (Condition condition : conditions) {
+            condition.collectMatchWindows(matchWindows);
+        }
+    }
 }

@@ -9,7 +9,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 @Component
 public class DrlGenerator {
@@ -28,10 +30,12 @@ public class DrlGenerator {
         StringBuilder body = new StringBuilder();
         // distinct windows: name -> (type, seconds), sorted for a stable DRL
         Map<String, Window> windows = new TreeMap<>();
+        // set when some rule correlates in time (withinSeconds), which also needs measurement events
+        Set<String> withinTypes = new TreeSet<>();
 
         for (Rule rule : rules) {
             JsonNode root = objectMapper.readTree(rule.getConditionJson());
-            RuleContext context = new RuleContext(strategy, windows);
+            RuleContext context = new RuleContext(strategy, windows, withinTypes);
             body.append("rule \"rule_").append(rule.getId()).append("\"\n");
             body.append("when\n    ").append(toDrl(root, context)).append("\n");
             body.append("then\n    triggered.add(").append(rule.getId()).append("L);\n");
@@ -41,12 +45,15 @@ public class DrlGenerator {
         StringBuilder drl = new StringBuilder();
         drl.append("package com.pajor.arkadiusz.iot_rule_engine.engine.drools;\n");
         drl.append("import com.pajor.arkadiusz.iot_rule_engine.engine.drools.SensorReading;\n");
-        if (!windows.isEmpty()) {
+        boolean usesMeasurements = !windows.isEmpty() || !withinTypes.isEmpty();
+        if (usesMeasurements) {
             drl.append("import com.pajor.arkadiusz.iot_rule_engine.engine.drools.SensorMeasurement;\n");
+        }
+        if (!windows.isEmpty()) {
             drl.append("import com.pajor.arkadiusz.iot_rule_engine.engine.drools.WindowAverage;\n");
         }
         drl.append("global java.util.Set triggered;\n\n");
-        if (!windows.isEmpty()) {
+        if (usesMeasurements) {
             drl.append("declare SensorMeasurement\n    @role( event )\n    @timestamp( timestamp )\nend\n\n");
         }
         if (strategy == WindowStrategy.SHARED) {
@@ -78,6 +85,13 @@ public class DrlGenerator {
 
         if (node.has("aggregate")) {
             return aggregateToDrl(node, type, operator, threshold, context);
+        }
+        if (node.has("withinSeconds")) {
+            // some reading satisfied the comparison during the last X seconds; exists makes the
+            // leaf match once, when the first matching reading enters an empty window
+            context.withinTypes.add(type);
+            return "exists( SensorMeasurement( type == \"" + type + "\", value " + operator + " " + threshold
+                    + " ) over window:time( " + node.get("withinSeconds").longValue() + "s ) )";
         }
         return "SensorReading(type == \"" + type + "\", value " + operator + " " + threshold + ")";
     }
@@ -132,15 +146,17 @@ public class DrlGenerator {
     private record Window(String type, long seconds) {
     }
 
-    /** Per-rule state: unique variable names for PER_RULE, and the shared set of windows. */
+    /** Per-rule state: unique variable names for PER_RULE, and the shared sets of windows. */
     private static final class RuleContext {
         private final WindowStrategy strategy;
         private final Map<String, Window> windows;
+        private final Set<String> withinTypes;
         private int aggregates;
 
-        private RuleContext(WindowStrategy strategy, Map<String, Window> windows) {
+        private RuleContext(WindowStrategy strategy, Map<String, Window> windows, Set<String> withinTypes) {
             this.strategy = strategy;
             this.windows = windows;
+            this.withinTypes = withinTypes;
         }
     }
 }

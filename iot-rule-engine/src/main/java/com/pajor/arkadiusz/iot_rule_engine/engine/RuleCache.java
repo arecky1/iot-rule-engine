@@ -16,15 +16,22 @@ public class RuleCache {
     public record CompiledRule(Rule rule, Condition condition) {}
 
     /**
-     * Rules and the sliding windows they need, published together so that an evaluator
-     * never sees rules from one reload and windows from another.
+     * Rules and the windows they need (sliding windows for aggregation, correlation windows),
+     * published together so that an evaluator never sees rules from one reload and windows
+     * from another.
      */
-    public record Snapshot(List<CompiledRule> rules, Set<WindowSpec> windows) {}
+    public record Snapshot(List<CompiledRule> rules, Set<WindowSpec> windows, Set<MatchSpec> matchWindows) {
+
+        /** @return whether some state is driven by event time */
+        public boolean usesEventTime() {
+            return !windows.isEmpty() || !matchWindows.isEmpty();
+        }
+    }
 
     private final RuleRepository ruleRepository;
     private final ConditionParser conditionParser;
     private final ApplicationEventPublisher eventPublisher;
-    private volatile Snapshot snapshot = new Snapshot(List.of(), Set.of());
+    private volatile Snapshot snapshot = new Snapshot(List.of(), Set.of(), Set.of());
 
     public RuleCache(RuleRepository ruleRepository, ConditionParser conditionParser,
                      ApplicationEventPublisher eventPublisher) {
@@ -40,10 +47,12 @@ public class RuleCache {
                 .toList();
 
         Set<WindowSpec> windows = new HashSet<>();
+        Set<MatchSpec> matchWindows = new HashSet<>();
         for (CompiledRule compiled : rules) {
             compiled.condition().collectWindows(windows);
+            compiled.condition().collectMatchWindows(matchWindows);
         }
-        this.snapshot = new Snapshot(rules, Set.copyOf(windows));
+        this.snapshot = new Snapshot(rules, Set.copyOf(windows), Set.copyOf(matchWindows));
 
         eventPublisher.publishEvent(new RulesReloadedEvent());
     }
@@ -58,5 +67,9 @@ public class RuleCache {
 
     public Set<WindowSpec> getWindowSpecs() {
         return snapshot.windows();
+    }
+
+    public Set<MatchSpec> getMatchWindowSpecs() {
+        return snapshot.matchWindows();
     }
 }

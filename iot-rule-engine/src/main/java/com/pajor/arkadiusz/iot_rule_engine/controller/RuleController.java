@@ -37,7 +37,7 @@ public class RuleController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
-    @PutMapping("/update/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<Rule> updateRule(@Valid @RequestBody RuleUpdateRequest request, @PathVariable Long id){
         return ResponseEntity.ok(ruleService.updateRule(request, id));
     }
@@ -47,7 +47,7 @@ public class RuleController {
         return ResponseEntity.ok(ruleService.deleteRuleById(id));
     }
 
-    @PutMapping("/activate/{id}")
+    @PatchMapping("/{id}/activate")
     public ResponseEntity<Rule> activateRule(@PathVariable Long id){
         return ResponseEntity.ok(ruleService.activateRuleById(id));
     }

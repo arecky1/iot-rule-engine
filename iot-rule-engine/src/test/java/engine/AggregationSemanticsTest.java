@@ -18,8 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Hand-checked scenario for windowed aggregation, run on the custom engine and on both
- * Drools window strategies. Unlike the equivalence
+ * Hand-checked scenario for windowed aggregation, run on both engines. Unlike the equivalence
  * test, the expected results here are written by hand from the definition, so the test also
  * catches a mistake made the same way in both engines.
  * <p>
@@ -58,17 +57,7 @@ class AggregationSemanticsTest {
 
     @Test
     void droolsEngineFollowsTheDefinition() {
-        runScenario(Engines.create(Engines.DROOLS, rules()));
-    }
-
-    @Test
-    void droolsExecutableModelEngineFollowsTheDefinition() {
         runScenario(Engines.create(Engines.DROOLS_EXEC, rules()));
-    }
-
-    @Test
-    void droolsPerRuleEngineFollowsTheDefinition() {
-        runScenario(Engines.create(Engines.DROOLS_PER_RULE, rules()));
     }
 
     @Test

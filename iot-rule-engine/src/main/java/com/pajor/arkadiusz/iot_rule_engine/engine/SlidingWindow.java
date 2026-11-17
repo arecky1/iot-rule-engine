@@ -1,12 +1,9 @@
 package com.pajor.arkadiusz.iot_rule_engine.engine;
 
 /**
- * Sliding time window over the readings of one sensor type, kept as a ring buffer with a
- * running sum, so adding a reading, expiring readings and reading the average are O(1)
- * (amortised). A reading with timestamp {@code ts} belongs to the window at time {@code now}
- * when {@code ts > now - length}, which matches window:time in Drools.
- * <p>
- * Not thread-safe: the owner ({@link SensorState}) must be updated by one thread at a time.
+ * Readings of one sensor type from the last {@code length} ms (ts > now - length, as window:time
+ * in Drools), kept in a ring buffer with a running sum, so the average is O(1).
+ * Not thread-safe: updated only through {@link SensorState}.
  */
 final class SlidingWindow {
 
@@ -40,7 +37,7 @@ final class SlidingWindow {
         }
     }
 
-    /** Adds a reading; timestamps must not decrease. */
+    /** Adds a reading, timestamps must not decrease. */
     void add(long timestamp, double value) {
         if (size == timestamps.length) {
             grow();
@@ -61,10 +58,6 @@ final class SlidingWindow {
     /** @return whether the last event added or expired a reading of this window */
     boolean isChanged() {
         return changed;
-    }
-
-    int size() {
-        return size;
     }
 
     private void grow() {

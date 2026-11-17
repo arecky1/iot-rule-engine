@@ -5,10 +5,8 @@ import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
 import java.time.LocalDateTime;
 
 /**
- * Replays a fixed pool of events in a loop and stamps every event with the next point of a
- * constant-rate event-time axis. Timestamps keep growing across passes over the pool, which
- * windowed aggregation needs (a replayed pool with repeated timestamps would never expire
- * anything). The returned event object is reused: it is valid until the next call.
+ * Replays a fixed event pool in a loop, stamping each event with a constantly growing event time,
+ * so windows keep filling and expiring. The returned object is reused until the next call.
  */
 public final class EventStream implements EventSource {
 
@@ -32,9 +30,5 @@ public final class EventStream implements EventSource {
         event.setTimestamp(ORIGIN.plusNanos(sequence * intervalNanos));
         sequence++;
         return event;
-    }
-
-    public int poolSize() {
-        return pool.length;
     }
 }

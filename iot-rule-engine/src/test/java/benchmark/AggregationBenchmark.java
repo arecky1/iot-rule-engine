@@ -12,14 +12,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Aggregation: cost of one evaluate call when half of the condition leaves are averages over a
- * 60 s sliding window. See Workloads#aggregation.
- * <p>
- * eventsPerSecond is the event-time rate of the simulated stream, not the load put on the
- * engine: it decides how many readings a window holds (60 s x 1000 events/s / 4 sensor types =
- * 15 000 readings per type). The engines are measured at their maximum speed. Before measuring,
- * the windows are filled with a full window length of events, so every new reading also
- * expires an old one.
+ * Aggregation: cost of one evaluate call when half of the leaves are averages over a 60 s window
+ * (Workloads#aggregation). eventsPerSecond is the event-time rate, not the load: it sets the window
+ * size (60 s x 1000/s / 4 types = 15 000 readings per type). Windows are filled before measuring.
  */
 @State(Scope.Thread)
 @BenchmarkMode({Mode.AverageTime, Mode.SampleTime})
@@ -29,7 +24,6 @@ import java.util.concurrent.TimeUnit;
 @Fork(2)
 public class AggregationBenchmark {
 
-    /** engine names: see support.Engines */
     @Param({"custom", "drools-exec"})
     public String engine;
 
@@ -58,6 +52,7 @@ public class AggregationBenchmark {
     @Benchmark
     public List<Rule> evaluate() {
         SensorEventDto event = events.next();
+        // returned so that JMH does not eliminate the call as dead code
         return evaluator.evaluate(event);
     }
 }

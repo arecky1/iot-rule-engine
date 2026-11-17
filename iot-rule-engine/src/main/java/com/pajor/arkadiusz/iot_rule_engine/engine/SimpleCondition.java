@@ -21,6 +21,7 @@ public class SimpleCondition implements Condition{
 
     @Override
     public boolean isTriggeredBy(SensorState state, String eventType) {
+        // a plain leaf reacts only to readings of its own type
         return sensorType.equals(eventType) && evaluate(state);
     }
 }

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/** Random rule trees (AND/OR up to two levels, 2–3 children), reproducible for a given seed. */
 public class RuleGenerator {
 
     public static final String[] TYPES = {"TEMPERATURE", "HUMIDITY", "MOTION", "LIGHT"};
@@ -16,19 +17,9 @@ public class RuleGenerator {
     private final double aggregateShare;
     private final int[] windowSeconds;
 
-    public RuleGenerator(long seed) {
-        this(seed, 40);
-    }
-
-    public RuleGenerator(long seed, int maxValue) {
-        this(seed, maxValue, 0.0, new int[0]);
-    }
-
     /**
      * @param aggregateShare probability that a leaf is an average over a sliding window
-     *                       instead of a condition on the latest value; with 0 the generator
-     *                       draws exactly the same random numbers as before aggregation existed,
-     *                       so the rule sets used by EngineBenchmark do not change
+     *                       instead of a condition on the latest value
      * @param windowSeconds  window lengths to choose from for aggregation leaves
      */
     public RuleGenerator(long seed, int maxValue, double aggregateShare, int[] windowSeconds) {

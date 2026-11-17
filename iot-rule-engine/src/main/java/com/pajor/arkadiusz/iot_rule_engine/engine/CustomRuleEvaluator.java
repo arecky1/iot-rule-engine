@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Custom engine: updates SensorState, then checks every rule in turn (linear scan). */
 @Service
 @ConditionalOnProperty(name = "rules.engine", havingValue = "custom", matchIfMissing = true)
 public class CustomRuleEvaluator implements RuleEvaluator {
@@ -27,6 +28,7 @@ public class CustomRuleEvaluator implements RuleEvaluator {
         if (snapshot != configuredFor) {
             configureWindows(snapshot);
         }
+        // without windows the state is a ConcurrentHashMap, so no lock is needed
         if (!snapshot.usesEventTime()) {
             return evaluateUnsynchronized(snapshot, event);
         }
@@ -36,6 +38,7 @@ public class CustomRuleEvaluator implements RuleEvaluator {
         }
     }
 
+    // checked again under the lock: only the first thread after a reload rebuilds the windows
     private synchronized void configureWindows(RuleCache.Snapshot snapshot) {
         if (snapshot != configuredFor) {
             sensorState.configure(snapshot.windows(), snapshot.matchWindows());
@@ -43,6 +46,7 @@ public class CustomRuleEvaluator implements RuleEvaluator {
         }
     }
 
+    /** Updates the state with the event, then checks every rule (linear scan) */
     private List<Rule> evaluateUnsynchronized(RuleCache.Snapshot snapshot, SensorEventDto event) {
         sensorState.update(event);
         List<Rule> triggered = new ArrayList<>();

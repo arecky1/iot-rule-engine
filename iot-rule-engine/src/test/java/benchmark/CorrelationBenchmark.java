@@ -24,7 +24,6 @@ import java.util.concurrent.TimeUnit;
 @Fork(2)
 public class CorrelationBenchmark {
 
-    /** engine names: see support.Engines */
     @Param({"custom", "drools-exec"})
     public String engine;
 
@@ -57,6 +56,7 @@ public class CorrelationBenchmark {
     @Benchmark
     public List<Rule> evaluate() {
         SensorEventDto event = events.next();
+        // returned so that JMH does not eliminate the call as dead code
         return evaluator.evaluate(event);
     }
 }

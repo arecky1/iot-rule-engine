@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Random;
 
+/** Fixed seeds and the event pool shared by all workloads. */
 public final class BenchmarkData {
 
     public static final long RULE_SEED = 42;
@@ -16,11 +17,7 @@ public final class BenchmarkData {
     private BenchmarkData() {
     }
 
-    public static List<Rule> rules(int ruleCount, int valueRange) {
-        return new RuleGenerator(RULE_SEED, valueRange).generate(ruleCount);
-    }
-
-    /** Rule sets with aggregation leaves (average over a sliding window), same seed as {@link #rules}. */
+    /** Random rule trees in which part of the leaves are averages over a sliding window. */
     public static List<Rule> aggregationRules(int ruleCount, int valueRange, double aggregateShare,
                                               int... windowSeconds) {
         return new RuleGenerator(RULE_SEED, valueRange, aggregateShare, windowSeconds).generate(ruleCount);

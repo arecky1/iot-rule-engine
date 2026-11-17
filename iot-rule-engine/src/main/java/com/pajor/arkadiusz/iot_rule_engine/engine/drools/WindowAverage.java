@@ -2,7 +2,7 @@ package com.pajor.arkadiusz.iot_rule_engine.engine.drools;
 
 /**
  * Current average of one sliding window, maintained by a generated aggregation rule
- * (WindowStrategy.SHARED) and matched by the condition leaves of user rules.
+ * and matched by the condition leaves of user rules.
  * One fact per distinct window is inserted when the session is built.
  */
 public class WindowAverage {

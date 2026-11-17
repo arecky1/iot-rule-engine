@@ -6,9 +6,8 @@ import java.util.Set;
  * Leaf condition on the average of one sensor type over a sliding time window,
  * e.g. "average temperature from the last 60 seconds is greater than 25".
  * <p>
- * The leaf is triggered whenever the content of its window changed during the current event:
- * a new reading of its sensor type arrived or an old reading expired. This is the same
- * behaviour as an accumulate over window:time in Drools, where both changes produce a new match.
+ * Triggered whenever its window changed during the event (a reading entered or expired),
+ * like accumulate over window:time in Drools.
  */
 public class AggregateCondition implements Condition {
 

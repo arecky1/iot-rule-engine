@@ -20,12 +20,9 @@ import org.kie.api.runtime.KieSessionConfiguration;
 import org.kie.api.runtime.conf.ClockTypeOption;
 import org.kie.api.runtime.rule.FactHandle;
 import org.kie.api.time.SessionPseudoClock;
-import org.kie.internal.conf.ShareBetaNodesOption;
 import org.kie.internal.utils.KieHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -35,6 +32,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/** Drools engine: rules translated to DRL (DrlGenerator), compiled with the executable model, one session kept between events. */
 @Service
 @ConditionalOnProperty(name = "rules.engine", havingValue = "drools")
 public class DroolsRuleEvaluator implements RuleEvaluator {
@@ -56,21 +54,9 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
     private Set<String> measuredTypes = Set.of();
     private long clockMillis = Long.MIN_VALUE;
 
-    private final WindowStrategy windowStrategy;
-    private final DroolsCompiler compiler;
-
     public DroolsRuleEvaluator(RuleCache ruleCache, DrlGenerator drlGenerator) {
-        this(ruleCache, drlGenerator, WindowStrategy.SHARED, DroolsCompiler.MVEL);
-    }
-
-    @Autowired
-    public DroolsRuleEvaluator(RuleCache ruleCache, DrlGenerator drlGenerator,
-                               @Value("${rules.drools.window-strategy:SHARED}") WindowStrategy windowStrategy,
-                               @Value("${rules.drools.compiler:MVEL}") DroolsCompiler compiler) {
         this.ruleCache = ruleCache;
         this.drlGenerator = drlGenerator;
-        this.windowStrategy = windowStrategy;
-        this.compiler = compiler;
     }
 
     @PostConstruct
@@ -81,27 +67,15 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
                 .toList();
         boolean windowed = snapshot.usesEventTime();
 
-        String drl = drlGenerator.generate(rules, windowStrategy);
+        String drl = drlGenerator.generate(rules);
         log.debug("Generated DRL:\n{}", drl);
 
         KieHelper helper = new KieHelper();
         helper.addContent(drl, ResourceType.DRL);
-        // PER_RULE only: beta node sharing is switched off, because with shared accumulate nodes
-        // Drools 9.44 throws a NullPointerException in PhreakAccumulateNode.addMatch once many
-        // rules contain identical window accumulations (reproduced by AggregationEquivalenceTest
-        // with 500 rules). SHARED has one accumulation per distinct window, so it keeps the
-        // default configuration, the same as rule sets without windows.
-        List<KieBaseOption> options = new ArrayList<>();
-        if (windowed) {
-            options.add(EventProcessingOption.STREAM);
-            if (windowStrategy == WindowStrategy.PER_RULE) {
-                options.add(ShareBetaNodesOption.NO);
-            }
-        }
-        KieBaseOption[] optionArray = options.toArray(KieBaseOption[]::new);
-        KieBase kieBase = compiler == DroolsCompiler.EXECUTABLE_MODEL
-                ? helper.build(ExecutableModelProject.class, optionArray)
-                : helper.build(optionArray);
+        KieBaseOption[] options = windowed
+                ? new KieBaseOption[]{EventProcessingOption.STREAM}
+                : new KieBaseOption[0];
+        KieBase kieBase = helper.build(ExecutableModelProject.class, options);
 
         KieSession newSession;
         SessionPseudoClock newClock = null;
@@ -124,14 +98,12 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
         for(SensorReading reading : readings.values()) {
             handles.put(reading.getType(), newSession.insert(reading));
         }
-        if (windowed && windowStrategy == WindowStrategy.SHARED) {
+        if (windowed) {
             for (WindowSpec spec : snapshot.windows()) {
                 newSession.insert(new WindowAverage(spec.sensorType(), spec.lengthMillis() / 1000));
             }
         }
-        // matches that exist before any new event (carried-over latest values, initial window
-        // results) are not caused by an event, so they are fired here and discarded; otherwise
-        // the next event would report them, which the custom engine does not do
+        // discard matches that exist before any event, so only matches caused by events are reported
         newSession.fireAllRules();
         triggered.clear();
 
@@ -154,6 +126,7 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
 
     @Override
     public synchronized List<Rule> evaluate(SensorEventDto event){
+        // windows first (clock + event), then the latest value, then one fireAllRules
         if (pseudoClock != null) {
             insertMeasurement(event);
         }
@@ -183,8 +156,7 @@ public class DroolsRuleEvaluator implements RuleEvaluator {
 
     /**
      * Moves the pseudo clock to the event time (never backwards), which expires readings that
-     * left their windows, and inserts the reading as an event if some window (aggregation or
-     * correlation) uses its type.
+     * left their windows, and inserts the reading as an event if some window uses its type.
      */
     private void insertMeasurement(SensorEventDto event) {
         long timestamp = Math.max(clockMillis, EventTime.toMillis(event.getTimestamp()));

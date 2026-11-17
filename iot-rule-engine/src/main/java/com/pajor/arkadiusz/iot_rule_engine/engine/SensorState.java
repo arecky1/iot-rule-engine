@@ -12,17 +12,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * State the custom engine evaluates rules against: the latest reading of every sensor type
- * and, when rules need them, sliding time windows over past readings (aggregation) and
- * correlation windows of readings that satisfied a condition (correlation in time).
- * <p>
- * Windows run on event time: the clock is the latest event timestamp seen so far and never
- * moves back, so a late event is treated as if it arrived at the current clock. When the
- * clock moves forward, readings that left a window are dropped from all windows, also from
- * windows of sensor types other than the type of the current event.
- * <p>
- * The latest-value map is safe for concurrent use. Window updates are not, so callers must
- * serialise {@link #update} and the evaluation that follows it when windows are configured.
+ * Latest value of every sensor type plus the windows the rules need (aggregation, correlation),
+ * on event time. Not thread-safe with windows: CustomRuleEvaluator serializes update and evaluation.
  */
 @Component
 public class SensorState {
@@ -48,10 +39,6 @@ public class SensorState {
         boolean isEmpty() {
             return allSliding.length == 0 && allMatching.length == 0;
         }
-    }
-
-    public void configureWindows(Set<WindowSpec> specs) {
-        configure(specs, Set.of());
     }
 
     /**
@@ -90,6 +77,7 @@ public class SensorState {
         }
         long timestamp = Math.max(clock, EventTime.toMillis(event.getTimestamp()));
         clock = timestamp;
+        // expire old readings in all windows first, also of other sensor types
         for (SlidingWindow window : current.allSliding()) {
             window.advanceTo(timestamp);
         }
@@ -126,11 +114,6 @@ public class SensorState {
         return window != null && window.isChanged();
     }
 
-    /** @return number of readings currently held in the window (0 if not configured) */
-    public int windowSize(WindowSpec spec) {
-        SlidingWindow window = windows.sliding().get(spec);
-        return window == null ? 0 : window.size();
-    }
 
     /** @return whether some reading in the correlation window satisfied its condition */
     public boolean isMatched(MatchSpec spec) {

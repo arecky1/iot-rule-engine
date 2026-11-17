@@ -13,6 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 
+/** Entry point of the message bus: parses an MQTT message, stores it and passes it to the rule engine. */
 @Service
 public class MqttMessageListener {
 

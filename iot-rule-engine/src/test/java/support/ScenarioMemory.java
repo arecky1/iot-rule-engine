@@ -10,16 +10,12 @@ import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 
 /**
- * Retained heap of one engine for one benchmark configuration after its windows were filled
- * (JMH -prof gc reports only the allocation rate). Run one configuration per JVM, so the
- * measurements do not affect each other:
+ * Measures how much heap one engine keeps for one benchmark configuration (rules + filled windows).
+ * One configuration per JVM, run by scripts/run-benchmarks.sh:
  * <pre>
- * java -Xms4g -Xmx4g -cp ... support.ScenarioMemory &lt;csv&gt; &lt;engine&gt; filtering   &lt;rules&gt; &lt;selectivity&gt;
- *                                                     correlation &lt;rules&gt; &lt;conditions&gt;
- *                                                     aggregation &lt;rules&gt; -
+ * support.ScenarioMemory &lt;csv&gt; &lt;engine&gt; filtering &lt;rules&gt; &lt;selectivity&gt; | correlation &lt;rules&gt; &lt;conditions&gt; | aggregation &lt;rules&gt; -
  * </pre>
- * Appends "scenario;engine;ruleCount;parameter;retainedMiB" (or "...;OOM") to the CSV file. The
- * value includes the compiled rules (in Drools the knowledge base), not only the window state.
+ * Appends "scenario;engine;ruleCount;parameter;retainedMiB" (or "...;OOM") to the CSV.
  */
 public final class ScenarioMemory {
 

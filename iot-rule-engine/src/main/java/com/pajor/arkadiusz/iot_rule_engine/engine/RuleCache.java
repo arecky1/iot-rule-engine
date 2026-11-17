@@ -22,7 +22,7 @@ public class RuleCache {
      */
     public record Snapshot(List<CompiledRule> rules, Set<WindowSpec> windows, Set<MatchSpec> matchWindows) {
 
-        /** @return whether some state is driven by event time */
+        /** true if some rule needs a window (aggregation or correlation) */
         public boolean usesEventTime() {
             return !windows.isEmpty() || !matchWindows.isEmpty();
         }
@@ -40,6 +40,7 @@ public class RuleCache {
         this.eventPublisher = eventPublisher;
     }
 
+    /** Parses the active rules and collects the windows they need; called at startup and after a rule change. */
     @PostConstruct
     public void reload(){
         List<CompiledRule> rules = ruleRepository.findByActiveTrue().stream()
@@ -59,17 +60,5 @@ public class RuleCache {
 
     public Snapshot getSnapshot() {
         return snapshot;
-    }
-
-    public List<CompiledRule> getCompiledRules() {
-        return snapshot.rules();
-    }
-
-    public Set<WindowSpec> getWindowSpecs() {
-        return snapshot.windows();
-    }
-
-    public Set<MatchSpec> getMatchWindowSpecs() {
-        return snapshot.matchWindows();
     }
 }

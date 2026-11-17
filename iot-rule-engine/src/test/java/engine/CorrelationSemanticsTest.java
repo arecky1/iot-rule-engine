@@ -21,11 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Hand-checked scenario for correlation in time (withinSeconds), run on the custom engine and on
- * every Drools configuration. The expected results are written by hand from the definition, so a
+ * Hand-checked scenario for correlation in time (withinSeconds), run on both engines.
+ * The expected results are written by hand from the definition, so a
  * mistake made the same way in both engines is caught as well.
  * <p>
- * Rule 1: motion detected within the last 30 s and temperature above 26 (air conditioning).
+ * Rule 1: motion detected within the last 30 s and temperature above 26.
  * Rule 2: humidity above 70 within the last 30 s.
  */
 class CorrelationSemanticsTest {
@@ -58,7 +58,7 @@ class CorrelationSemanticsTest {
             step(69, "TEMPERATURE", 27, "late event counted at clock 71 s; motion from t=71 present", 1));
 
     static Stream<String> engines() {
-        return Stream.of(Engines.CUSTOM, Engines.DROOLS, Engines.DROOLS_EXEC, Engines.DROOLS_PER_RULE);
+        return Stream.of(Engines.CUSTOM, Engines.DROOLS_EXEC);
     }
 
     @ParameterizedTest(name = "{0}")

@@ -23,11 +23,10 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies that the custom engine and Drools (executable model, the configuration that is
- * benchmarked) trigger exactly the same rules after every event, on the workloads of
+ * Verifies that the custom engine and Drools trigger exactly the same rules after every event, on the workloads of
  * FilteringBenchmark, CorrelationBenchmark and AggregationBenchmark, including the events that
- * fill the windows before measuring. By default a subset is checked; -Dequivalence.full=true
- * checks every benchmarked configuration (takes long).
+ * fill the windows before measuring. By default, a subset is checked; -Dequivalence.full=true
+ * checks every benchmarked configuration.
  */
 class ScenarioEquivalenceTest {
 

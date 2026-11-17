@@ -8,9 +8,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * How many rules an event triggers in every benchmarked configuration (the achieved selectivity,
- * which the results depend on), counted with the custom engine over 10 000 events after the
- * windows were filled. Both engines trigger the same rules (ScenarioEquivalenceTest).
+ * Counts how many rules one event triggers on average in each benchmark configuration
+ * (custom engine, 10 000 events after filling the windows; Drools triggers the same rules).
  * Output: scenario;ruleCount;parameter;triggeredPerEvent;triggeredSharePct
  */
 public final class RuleSetStats {

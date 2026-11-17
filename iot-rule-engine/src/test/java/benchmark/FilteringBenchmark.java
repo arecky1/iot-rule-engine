@@ -47,6 +47,7 @@ public class FilteringBenchmark {
     @Benchmark
     public List<Rule> evaluate() {
         SensorEventDto event = events.next();
+        // returned so that JMH does not eliminate the call as dead code
         return evaluator.evaluate(event);
     }
 }

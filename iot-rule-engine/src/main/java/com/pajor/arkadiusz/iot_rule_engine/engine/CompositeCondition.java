@@ -28,6 +28,7 @@ public class CompositeCondition implements Condition {
 
     @Override
     public boolean isTriggeredBy(SensorState state, String eventType) {
+        // AND: whole condition true and at least one child touched by this event; OR: any child triggered
         if (operator == LogicalOperator.AND) {
             return evaluate(state)
                     && conditions.stream().anyMatch(c -> c.isTriggeredBy(state, eventType));

@@ -22,20 +22,20 @@ public class DrlGenerator {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Translates the rules into one DRL: declarations, one aggregation rule per distinct window,
+     * then one DRL rule per user rule, which adds its id to the global "triggered" set when it fires.
+     */
     public String generate(List<Rule> rules) {
-        return generate(rules, WindowStrategy.SHARED);
-    }
-
-    public String generate(List<Rule> rules, WindowStrategy strategy) {
         StringBuilder body = new StringBuilder();
         // distinct windows: name -> (type, seconds), sorted for a stable DRL
         Map<String, Window> windows = new TreeMap<>();
-        // set when some rule correlates in time (withinSeconds), which also needs measurement events
+        // sensor types of withinSeconds leaves; only checked for emptiness (declare SensorMeasurement)
         Set<String> withinTypes = new TreeSet<>();
+        RuleContext context = new RuleContext(windows, withinTypes);
 
         for (Rule rule : rules) {
             JsonNode root = objectMapper.readTree(rule.getConditionJson());
-            RuleContext context = new RuleContext(strategy, windows, withinTypes);
             body.append("rule \"rule_").append(rule.getId()).append("\"\n");
             body.append("when\n    ").append(toDrl(root, context)).append("\n");
             body.append("then\n    triggered.add(").append(rule.getId()).append("L);\n");
@@ -56,12 +56,11 @@ public class DrlGenerator {
         if (usesMeasurements) {
             drl.append("declare SensorMeasurement\n    @role( event )\n    @timestamp( timestamp )\nend\n\n");
         }
-        if (strategy == WindowStrategy.SHARED) {
-            windows.forEach((name, window) -> drl.append(aggregationRule(name, window)));
-        }
+        windows.forEach((name, window) -> drl.append(aggregationRule(name, window)));
         return drl.append(body).toString();
     }
 
+    /** Translates one condition node recursively: AND/OR into "and"/"or", a leaf into a DRL pattern. */
     private String toDrl(JsonNode node, RuleContext context) {
         String type = node.get("type").asText();
 
@@ -87,15 +86,17 @@ public class DrlGenerator {
             return aggregateToDrl(node, type, operator, threshold, context);
         }
         if (node.has("withinSeconds")) {
-            // some reading satisfied the comparison during the last X seconds; exists makes the
-            // leaf match once, when the first matching reading enters an empty window
-            context.withinTypes.add(type);
+            context.withinTypes().add(type);
             return "exists( SensorMeasurement( type == \"" + type + "\", value " + operator + " " + threshold
                     + " ) over window:time( " + node.get("withinSeconds").longValue() + "s ) )";
         }
         return "SensorReading(type == \"" + type + "\", value " + operator + " " + threshold + ")";
     }
 
+    /**
+     * Aggregation leaf: registers its window (shared by all rules) and only reads the average
+     * that the window's aggregation rule keeps in a WindowAverage fact.
+     */
     private String aggregateToDrl(JsonNode node, String type, String operator, double threshold,
                                   RuleContext context) {
         String function = node.get("aggregate").asText();
@@ -103,27 +104,17 @@ public class DrlGenerator {
             throw new IllegalArgumentException("Unknown aggregate function: " + function);
         }
         long windowSeconds = node.get("windowSeconds").longValue();
-        context.windows.putIfAbsent(windowName(type, windowSeconds), new Window(type, windowSeconds));
+        context.windows().putIfAbsent(windowName(type, windowSeconds), new Window(type, windowSeconds));
 
-        if (context.strategy == WindowStrategy.SHARED) {
-            // WindowAverage(type == "TEMPERATURE", windowSeconds == 60, count > 0, average > 25.0)
-            return "WindowAverage(type == \"" + type + "\", windowSeconds == " + windowSeconds
-                    + ", count > 0, average " + operator + " " + threshold + ")";
-        }
-        // accumulate( SensorMeasurement( type == "TEMPERATURE", $v0 : value ) over window:time( 60s );
-        //             $n0 : count( 1 ), $a0 : average( $v0 ); $n0 > 0, $a0 > 25.0 )
-        int i = context.aggregates++;
-        return "accumulate( SensorMeasurement( type == \"" + type + "\", $v" + i + " : value )"
-                + " over window:time( " + windowSeconds + "s ); "
-                + "$n" + i + " : count( 1 ), $a" + i + " : average( $v" + i + " ); "
-                + "$n" + i + " > 0, $a" + i + " " + operator + " " + threshold + " )";
+        // WindowAverage(type == "TEMPERATURE", windowSeconds == 60, count > 0, average > 25.0)
+        return "WindowAverage(type == \"" + type + "\", windowSeconds == " + windowSeconds
+                + ", count > 0, average " + operator + " " + threshold + ")";
     }
 
     /**
-     * One native window per distinct (type, length). It fires whenever a reading enters or
-     * leaves the window and copies the result to the WindowAverage fact. The high salience makes
-     * it run before user rules, so they never see an outdated average; no-loop stops its own
-     * modify from activating it again. An empty window gives count 0, which every leaf rejects.
+     * One rule per distinct window: recomputes the average when a reading enters or leaves the
+     * window and stores it in WindowAverage. Salience 1000 runs it before user rules,
+     * no-loop stops its own modify from re-activating it.
      */
     private static String aggregationRule(String name, Window window) {
         return "rule \"" + name + "\"\n"
@@ -146,17 +137,7 @@ public class DrlGenerator {
     private record Window(String type, long seconds) {
     }
 
-    /** Per-rule state: unique variable names for PER_RULE, and the shared sets of windows. */
-    private static final class RuleContext {
-        private final WindowStrategy strategy;
-        private final Map<String, Window> windows;
-        private final Set<String> withinTypes;
-        private int aggregates;
-
-        private RuleContext(WindowStrategy strategy, Map<String, Window> windows, Set<String> withinTypes) {
-            this.strategy = strategy;
-            this.windows = windows;
-            this.withinTypes = withinTypes;
-        }
+    /** Distinct windows and correlated sensor types collected while translating the rules. */
+    private record RuleContext(Map<String, Window> windows, Set<String> withinTypes) {
     }
 }

@@ -3,14 +3,9 @@ package com.pajor.arkadiusz.iot_rule_engine.engine;
 import java.util.Set;
 
 /**
- * Correlation leaf: some reading of a sensor type satisfied the comparison during the last
- * X seconds of event time, e.g. "motion detected within the last 30 seconds". Combined with AND
- * it correlates events that occurred close in time ("motion and temperature above 26 within
- * 30 seconds").
- * <p>
- * Triggered when the condition becomes true, that is when the first matching reading enters an
- * empty window; matching readings that arrive while it is already true do not trigger it again.
- * This is how exists over window:time behaves in Drools.
+ * Correlation leaf: some reading of a sensor type satisfied the comparison within the last
+ * X seconds, e.g. "motion within 30 s"; combined with AND it correlates events close in time.
+ * Triggered only when the first matching reading enters an empty window (like exists over window:time).
  */
 public class WithinCondition implements Condition {
 

@@ -1,14 +1,8 @@
 package com.pajor.arkadiusz.iot_rule_engine.engine;
 
 /**
- * Timestamps of the readings that satisfied a correlation condition during the last
- * {@code lengthMillis} of event time (same boundary as {@link SlidingWindow}: a reading belongs
- * to the window while {@code ts > now - length}). The condition is true while the window is not
- * empty. It counts as triggered only when the window goes from empty to non-empty during an
- * event, which is when an exists over window:time in Drools produces a new match; further
- * matching readings while it is already true do not trigger it.
- * <p>
- * Not thread-safe: the owner ({@link SensorState}) must be updated by one thread at a time.
+ * Timestamps of the readings that satisfied a correlation condition within the last
+ * {@code lengthMillis} of event time (same boundary as {@link SlidingWindow}).
  */
 final class MatchWindow {
 

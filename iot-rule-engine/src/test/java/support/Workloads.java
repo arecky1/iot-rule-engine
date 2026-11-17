@@ -19,7 +19,7 @@ public final class Workloads {
 
     /** filtering and correlation: values 0..10 000 give thresholds fine enough for 1 % */
     public static final int FINE_RANGE = 10_000;
-    /** aggregation: values 0..40, as in the earlier benchmarks */
+    /** aggregation: values 0..40 */
     public static final int AGGREGATION_RANGE = 40;
 
     private static final String[] TYPES = RuleGenerator.TYPES;
@@ -82,8 +82,8 @@ public final class Workloads {
     }
 
     /**
-     * Aggregation: the random rule trees of the earlier benchmark with half of the condition
-     * leaves replaced by averages over a sliding window, and events at a constant event-time
+     * Aggregation: random rule trees (RuleGenerator) in which half of the condition leaves are
+     * averages over a sliding window, and events at a constant event-time
      * rate (a window holds about rate x windowSeconds / 4 readings of a type).
      */
     public static Workload aggregation(int ruleCount, int windowSeconds, int eventsPerSecond) {

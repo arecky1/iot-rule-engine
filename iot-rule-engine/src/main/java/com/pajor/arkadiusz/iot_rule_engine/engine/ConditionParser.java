@@ -30,6 +30,7 @@ public class ConditionParser {
         }
     }
 
+    // leaf: {"type":"MOTION","operator":"GREATER_THAN","value":0.5[,"withinSeconds":30 | ,"aggregate":"AVG","windowSeconds":60]}
     private Condition parseNode(JsonNode node) {
         JsonNode nodeType = node.get("type");
         String type = nodeType.asText();
@@ -64,7 +65,7 @@ public class ConditionParser {
 
     /**
      * Aggregation leaf, e.g. {"type":"TEMPERATURE","aggregate":"AVG","windowSeconds":60,
-     * "operator":"GREATER_THAN","value":25.0}. Only the average is supported for now.
+     * "operator":"GREATER_THAN","value":25.0}.
      */
     private WindowSpec parseWindow(JsonNode node, String sensorType) {
         String function = node.get("aggregate").asText();

@@ -1,4 +1,6 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.condition;
+
+import com.pajor.arkadiusz.iot_rule_engine.engine.custom.SensorState;
 
 import java.util.List;
 import java.util.Set;

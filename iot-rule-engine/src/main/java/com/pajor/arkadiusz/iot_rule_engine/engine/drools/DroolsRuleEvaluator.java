@@ -2,11 +2,11 @@ package com.pajor.arkadiusz.iot_rule_engine.engine.drools;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
 import com.pajor.arkadiusz.iot_rule_engine.engine.EventTime;
-import com.pajor.arkadiusz.iot_rule_engine.engine.MatchSpec;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.MatchSpec;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
-import com.pajor.arkadiusz.iot_rule_engine.engine.RulesReloadedEvent;
-import com.pajor.arkadiusz.iot_rule_engine.engine.WindowSpec;
+import com.pajor.arkadiusz.iot_rule_engine.event.RulesReloadedEvent;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.WindowSpec;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import jakarta.annotation.PostConstruct;
 import org.drools.model.codegen.ExecutableModelProject;

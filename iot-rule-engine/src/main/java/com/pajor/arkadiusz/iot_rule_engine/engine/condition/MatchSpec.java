@@ -1,4 +1,4 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.condition;
 
 /**
  * Identifies one correlation window: the readings of one sensor type that satisfied

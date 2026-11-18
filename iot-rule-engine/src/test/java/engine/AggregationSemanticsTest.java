@@ -1,7 +1,7 @@
 package engine;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
-import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.ConditionParser;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import org.junit.jupiter.api.Test;

@@ -1,8 +1,9 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.condition;
 
-import com.pajor.arkadiusz.iot_rule_engine.engine.strategy.EqualsStrategy;
-import com.pajor.arkadiusz.iot_rule_engine.engine.strategy.GreaterThanStrategy;
-import com.pajor.arkadiusz.iot_rule_engine.engine.strategy.LessThanStrategy;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.ComparisonStrategy;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.EqualsStrategy;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.GreaterThanStrategy;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.LessThanStrategy;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;

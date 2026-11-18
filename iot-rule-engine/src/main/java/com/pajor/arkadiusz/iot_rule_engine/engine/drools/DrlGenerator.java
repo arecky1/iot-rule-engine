@@ -1,6 +1,6 @@
 package com.pajor.arkadiusz.iot_rule_engine.engine.drools;
 
-import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.ConditionParser;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;

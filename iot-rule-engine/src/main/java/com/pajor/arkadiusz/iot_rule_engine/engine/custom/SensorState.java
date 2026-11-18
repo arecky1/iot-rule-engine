@@ -1,6 +1,10 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.custom;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
+import com.pajor.arkadiusz.iot_rule_engine.engine.EventTime;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.ConditionParser;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.MatchSpec;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.WindowSpec;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

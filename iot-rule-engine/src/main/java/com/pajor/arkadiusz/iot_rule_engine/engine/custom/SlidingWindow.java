@@ -1,4 +1,4 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.custom;
 
 /**
  * Readings of one sensor type from the last {@code length} ms (ts > now - length, as window:time

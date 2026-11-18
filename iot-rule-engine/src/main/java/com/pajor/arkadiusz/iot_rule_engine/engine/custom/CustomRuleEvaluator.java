@@ -1,6 +1,8 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.custom;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.SensorEventDto;
+import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
+import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

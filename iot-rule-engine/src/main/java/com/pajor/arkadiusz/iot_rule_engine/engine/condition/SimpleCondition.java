@@ -1,6 +1,9 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.condition;
 
-public class SimpleCondition implements Condition{
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.ComparisonStrategy;
+import com.pajor.arkadiusz.iot_rule_engine.engine.custom.SensorState;
+
+public class SimpleCondition implements Condition {
 
     private final String sensorType;
     private final ComparisonStrategy strategy;

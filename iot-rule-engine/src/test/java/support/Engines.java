@@ -1,10 +1,10 @@
 package support;
 
-import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
-import com.pajor.arkadiusz.iot_rule_engine.engine.CustomRuleEvaluator;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.ConditionParser;
+import com.pajor.arkadiusz.iot_rule_engine.engine.custom.CustomRuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleEvaluator;
-import com.pajor.arkadiusz.iot_rule_engine.engine.SensorState;
+import com.pajor.arkadiusz.iot_rule_engine.engine.custom.SensorState;
 import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DrlGenerator;
 import com.pajor.arkadiusz.iot_rule_engine.engine.drools.DroolsRuleEvaluator;
 import com.pajor.arkadiusz.iot_rule_engine.model.Rule;

@@ -1,4 +1,6 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.custom;
+
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.ComparisonStrategy;
 
 /**
  * Timestamps of the readings that satisfied a correlation condition within the last

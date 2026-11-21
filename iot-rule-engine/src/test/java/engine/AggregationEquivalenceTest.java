@@ -28,7 +28,7 @@ class AggregationEquivalenceTest {
 
     /**
      * -Dequivalence.full=true adds the 1000, 2000 and 5000 rule sets measured by
-     * AggregationBenchmark, without it the test covers up to 500 rules. ??
+     * AggregationBenchmark, without it the test covers up to 500 rules.
      */
     private static final boolean FULL = Boolean.getBoolean("equivalence.full");
 

@@ -12,6 +12,7 @@
 #   IDLE_MAX_WAIT=<seconds> stops waiting for an idle CPU after that time (default: wait as long as needed).
 # Before every scenario the script waits until the CPU is at least 90 % idle (it does not abort).
 # Existing results are never overwritten, and src/ must be committed, so every result belongs to one commit.
+# Wykorzystano Claude do pomocy w stworzeniu tego skryptu.
 set -euo pipefail
 
 # keep the Mac awake for the whole run

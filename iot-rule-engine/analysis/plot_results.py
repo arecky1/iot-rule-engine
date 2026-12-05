@@ -10,6 +10,9 @@ import matplotlib
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter, NullLocator
 
+"""
+Wykorzystanie Claude: pomoc w doborze odpowiednich parametrów
+"""
 matplotlib.rcParams.update({
     "font.family": "serif",
     "font.serif": ["Times New Roman", "Times", "Liberation Serif", "DejaVu Serif"],
@@ -48,7 +51,9 @@ def read_csv(path, delimiter=","):
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f, delimiter=delimiter))
 
-
+"""
+Claude: pomoc w odpowiednim odczytywaniu danych z pliku .csv
+"""
 def read_runs(run_dirs):
     times, memory = {}, {}
     for run in run_dirs:
@@ -80,7 +85,9 @@ def rule_counts(data, scenario, param):
 
 
 # ---------- labels and numbers ----------
-
+"""
+Wykorzystanie Claude: pomoc w zamianie oznaczeń na zgodne z polskim standardem
+"""
 def pl(value, decimals):
     """Polish number for LaTeX: decimal comma, thin space between thousands."""
     return f"{value:,.{decimals}f}".replace(",", "\\,").replace(".", ",")
@@ -103,7 +110,6 @@ def tex(text):
 
 
 def variant_label(scenario, param):
-    """'filtrowanie 1%', 'korelacja, 2 warunki' or 'agregacja'."""
     name, variant = SCENARIO_NAMES[scenario], VARIANTS[(scenario, param)]
     if not variant:
         return name
@@ -154,7 +160,10 @@ def time_figure(times, scenario, params, path):
     fig.savefig(path)
     plt.close(fig)
 
-
+"""
+Wykorzystanie Claude: pomoc w odpowiednim przedstawieniu porównania obu
+silników w różnych scenariuszach na jednym wykresie (Rysunek 4.5 w tekście)
+"""
 def ratio_figure(times, path):
     """Drools time divided by custom engine time; above 1 the custom engine is faster."""
     series = [  # scenario, param, color, line style, label offset
@@ -258,7 +267,6 @@ def time_table(times, scenario, params, caption, label, path):
 
 
 def grouped_rows(keys):
-    """(scenario, param) -> (scenario name, variant), leaving out repeated scenario and variant names."""
     previous = None
     for scenario, param in keys:
         name = SCENARIO_NAMES[scenario].capitalize() if scenario != previous else ""

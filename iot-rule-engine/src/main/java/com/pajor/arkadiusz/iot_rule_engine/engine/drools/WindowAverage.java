@@ -29,7 +29,6 @@ public class WindowAverage {
         return count;
     }
 
-    /** Number, because accumulate functions return boxed numbers of version-dependent types. */
     public void setCount(Number count) {
         this.count = count.longValue();
     }

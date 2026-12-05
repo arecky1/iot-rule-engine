@@ -1,7 +1,7 @@
 # IoT Rule Engine – a dedicated rule engine vs JBoss Drools
 
 Source code of the engineering thesis **„Dedykowany silnik reguł IoT a JBoss Drools w architekturze zdarzeniowej”**
-(*A dedicated IoT rule engine versus JBoss Drools in an event-driven architecture*),
+(*A dedicated IoT rule engine vs JBoss Drools in an event-driven architecture*),
 Wrocław University of Science and Technology, Faculty of Information and Communication Technology, 2026.
 
 Author: Arkadiusz Pajor · Supervisor: dr Jerzy Ramert-Greblicki

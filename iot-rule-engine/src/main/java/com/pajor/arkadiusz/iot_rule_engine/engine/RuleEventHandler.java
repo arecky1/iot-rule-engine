@@ -22,6 +22,7 @@ public class RuleEventHandler {
     @EventListener
     public void onSensorData(SensorDataReceivedEvent event) {
         SensorEventDto dto = event.data();
+        // actions are only logged, executing them is outside the scope of the thesis
         for (Rule rule : ruleEvaluator.evaluate(dto)){
             log.info("Rule '{}' triggered for {} -> {} action: {}",
                     rule.getName(), dto.getSensorId(), dto.getValue(), rule.getAction());

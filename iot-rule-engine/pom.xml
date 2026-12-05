@@ -6,7 +6,7 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.1.1</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
 	<groupId>com.pajor.arkadiusz</groupId>
 	<artifactId>iot-rule-engine</artifactId>
@@ -28,7 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
-		<drools.version>9.44.0.Final</drools.version>
+		<drools.version>10.2.0</drools.version>
 		<jmh.version>1.37</jmh.version>
 	</properties>
 	<dependencies>

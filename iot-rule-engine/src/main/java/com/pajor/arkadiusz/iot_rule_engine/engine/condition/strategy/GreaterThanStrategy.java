@@ -1,6 +1,4 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine.strategy;
-
-import com.pajor.arkadiusz.iot_rule_engine.engine.ComparisonStrategy;
+package com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy;
 
 public class GreaterThanStrategy implements ComparisonStrategy {
     @Override

@@ -1,6 +1,9 @@
-package com.pajor.arkadiusz.iot_rule_engine.engine;
+package com.pajor.arkadiusz.iot_rule_engine.engine.condition;
 
-public class SimpleCondition implements Condition{
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.strategy.ComparisonStrategy;
+import com.pajor.arkadiusz.iot_rule_engine.engine.custom.SensorState;
+
+public class SimpleCondition implements Condition {
 
     private final String sensorType;
     private final ComparisonStrategy strategy;
@@ -21,6 +24,7 @@ public class SimpleCondition implements Condition{
 
     @Override
     public boolean isTriggeredBy(SensorState state, String eventType) {
+        // a plain leaf reacts only to readings of its own type
         return sensorType.equals(eventType) && evaluate(state);
     }
 }

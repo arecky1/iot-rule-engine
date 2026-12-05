@@ -2,7 +2,7 @@ package com.pajor.arkadiusz.iot_rule_engine.service;
 
 import com.pajor.arkadiusz.iot_rule_engine.dto.RuleCreateRequest;
 import com.pajor.arkadiusz.iot_rule_engine.dto.RuleUpdateRequest;
-import com.pajor.arkadiusz.iot_rule_engine.engine.ConditionParser;
+import com.pajor.arkadiusz.iot_rule_engine.engine.condition.ConditionParser;
 import com.pajor.arkadiusz.iot_rule_engine.engine.RuleCache;
 import com.pajor.arkadiusz.iot_rule_engine.exception.InactiveRuleException;
 import com.pajor.arkadiusz.iot_rule_engine.exception.InvalidConditionException;

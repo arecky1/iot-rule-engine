@@ -11,6 +11,9 @@ import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDateTime;
+
+/** Entry point of the message bus: parses an MQTT message, stores it and passes it to the rule engine. */
 @Service
 public class MqttMessageListener {
 
@@ -32,6 +35,10 @@ public class MqttMessageListener {
     public void handleMessage(String payload) {
        try{
            SensorEventDto dto = objectMapper.readValue(payload, SensorEventDto.class);
+           if (dto.getTimestamp() == null) {
+               // windowed aggregation runs on event time, so every event needs a timestamp
+               dto.setTimestamp(LocalDateTime.now());
+           }
 
            SensorEvent event = SensorEvent.builder()
                    .sensorId(dto.getSensorId())
